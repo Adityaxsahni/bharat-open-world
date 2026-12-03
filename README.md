@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 17 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 18 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -40,8 +40,10 @@ The menu shows the build number under the buttons (for example "Build 17 · new 
 | C | Camera: behind, first person, selfie |
 | M | Map with fast travel |
 | N | Change the weather |
+| U | Rain on or off (or use the **Rain** button on the screen; off by default) |
 | T (hold) | Speed up time |
 | H | Show or hide the help panel |
+| F3 | Performance overlay: frame rate and the time each system takes |
 
 ## What is in the world
 
@@ -89,7 +91,7 @@ The menu shows the build number under the buttons (for example "Build 17 · new 
 ### Nature and weather
 - Sixteen kilometres of terrain: snow peaks, sal forest, farmland, rivers, beaches and a reef, with animals, birds, dolphins, a whale and fish.
 - A full day and night cycle.
-- **Weather follows the real-world season** for today's date on the Konkan coast and changes every few in-game hours: monsoon rain and thunderstorms with lightning from June to September, mild post-monsoon days, cool winters with morning fog, and hot hazy summers with pre-monsoon storms in May. Temperatures follow the season too.
+- **Weather follows the real-world season** for today's date on the Konkan coast and changes every few in-game hours: monsoon rain and thunderstorms with lightning from June to September, mild post-monsoon days, cool winters with morning fog, and hot hazy summers with pre-monsoon storms in May. Temperatures follow the season too. Rain is **off by default**: with it off, rain and storms become cloudy skies. Turn it on with **U** or the **Rain** button.
 
 ### Music
 - Six original songs in Bollywood film styles are generated live by the game (tabla and dhol rhythms, a tanpura drone, harmonium chords, sitar and santoor plucks, a bansuri flute): *Sagar Nagar Nights*, *Bullet Train Bhangra*, *Garba Raat*, *Monsoon Dil*, *Konkan Express* and *Chai Pe Charcha*. Music is off by default; turn it on with **R** or the **Music** button.
@@ -97,8 +99,15 @@ The menu shows the build number under the buttons (for example "Build 17 · new 
 ## Performance
 
 - The game starts on **Graphics: Medium** (Low on phones). High raises resolution and shadow detail.
-- An automatic governor watches the frame rate. Below about 42 fps it lowers the rendering resolution step by step, then switches off bloom and anti-aliasing, then reduces shadow detail and the number of detailed people. When the frame rate recovers it raises the resolution again.
-- People use level of detail: only the nearest are drawn and animated in full, faces animate only up close, and only the closest few cast shadows. In a busy street this cuts draw calls and triangles by more than half.
+- An automatic governor watches the frame rate. Below about 40 fps it first switches off bloom, then reduces shadow detail and the number of detailed people, and only then lowers the resolution, in small steps and never below 85 %, so the picture stays sharp. When the frame rate recovers it raises the resolution again.
+- **Level of detail everywhere:**
+  - People: only the nearest are drawn and animated in full, faces animate only up close, only the closest few cast shadows.
+  - Trees: full models (and their shadows) only in the area around the camera, cheap models further out.
+  - Blender buildings and street props: anything behind the camera is skipped, and small details such as railings, window frames, gates and water tanks are drawn only up close.
+  - Whole models (vehicles, boats, aircraft, trains, terminals, stations) further away than their size warrants are skipped entirely.
+  - Static parts of every model that share a material are merged into one mesh when the model loads (a terminal goes from 97 draw calls to 7).
+- Together these cut triangles per frame from about 3.7 million to under 2 million with shadows, and halve the render time on an integrated GPU.
+- Press **F3** in the game to see the frame rate and the cost of each system.
 
 ## CI/CD
 

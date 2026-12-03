@@ -50,6 +50,7 @@ kbd{font-family:var(--display);font-weight:700;background:var(--fg);color:var(--
 #chat button{padding:6px 10px;border-radius:8px;border:0;background:#f5a623;color:#1a1206;font-weight:700;cursor:pointer}#chat button.ghost{background:rgba(255,255,255,.14);color:inherit}
 #chat .quick{display:flex;flex-wrap:wrap;gap:6px}
 .herosel{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.hlab{font-weight:700;opacity:.8;margin-right:2px}.hchip{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:700;cursor:pointer}.hchip[aria-pressed=true]{background:#f5a623;color:#1a1206;border-color:#f5a623}
+#prof{position:fixed;left:10px;top:120px;z-index:9;background:rgba(0,0,0,.72);color:#9f9;font:12px/1.35 ui-monospace,Consolas,monospace;padding:8px 10px;border-radius:8px;pointer-events:none;margin:0;white-space:pre}
 .hudbtn{pointer-events:auto;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:inherit}.hudbtn[aria-pressed=true]{background:#f5a623;color:#1a1206}
 #flash{position:fixed;inset:0;background:#e8eeff;opacity:0;pointer-events:none;z-index:4}
 #radio{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 12px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
@@ -103,6 +104,7 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
     <div class="sub" id="wallet">Wallet ₹25,000</div>
     <div class="sub" id="challan" hidden></div>
     <button id="mtoggle" class="hudbtn" aria-pressed="false">♫ Music: Off</button>
+    <button id="rtoggle" class="hudbtn" aria-pressed="false">☂ Rain: Off</button>
   </div>
   <canvas id="mini" width="392" height="392"></canvas>
   <div id="veh" class="glass" hidden><div class="vn" id="vname">Sedan</div><div class="spd" id="vspd">0</div><div class="unit">KM/H</div><div class="sub" id="vextra"></div></div>
@@ -172,7 +174,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '17', CHAR_V = '16';
+const BUILD = '18', CHAR_V = '16';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -378,7 +380,7 @@ function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h,
 addEventListener('resize', resize); resize();
 
 // Performance governor: watches the real frame time and trades resolution and effects for a smooth frame rate.
-const PERF = { pr: QS.pr, min: 0.55, acc: 0, n: 0, t: 0, good: 0, level: 0, fps: 60, budget: { high: 16, medium: 12, low: 8 }[qName], shadowN: { high: 6, medium: 4, low: 2 }[qName] };
+const PERF = { pr: QS.pr, min: Math.min(QS.pr, 0.85), acc: 0, n: 0, t: 0, good: 0, level: 0, fps: 60, budget: { high: 16, medium: 12, low: 8 }[qName], shadowN: { high: 6, medium: 4, low: 2 }[qName] };
 function perfTick(realDt){
   if (!GAME.started || realDt <= 0 || realDt > 0.5) return;
   PERF.acc += realDt; PERF.n++; PERF.t += realDt;
@@ -386,9 +388,9 @@ function perfTick(realDt){
   const fps = PERF.n/PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.n = 0; PERF.t = 0;
   if (fps < 42){
     PERF.good = 0;
-    if (PERF.pr > PERF.min + 0.01){ PERF.pr = Math.max(PERF.min, PERF.pr - (fps < 28 ? 0.2 : 0.1)); renderer.setPixelRatio(PERF.pr); resize(); }
-    else if (PERF.level === 0){ PERF.level = 1; bloom.enabled = false; if (smaaPass) smaaPass.enabled = false; }
-    else if (PERF.level === 1){ PERF.level = 2; PERF.budget = Math.max(6, PERF.budget - 4); PERF.shadowN = 1; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (PERF.level === 0){ PERF.level = 1; bloom.enabled = false; }
+    else if (PERF.level === 1){ PERF.level = 2; PERF.budget = Math.max(6, PERF.budget - 4); PERF.shadowN = 1; if (sun.shadow.mapSize.x > 2048){ sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } } }
+    else if (PERF.pr > PERF.min + 0.01){ PERF.pr = Math.max(PERF.min, PERF.pr - 0.05); renderer.setPixelRatio(PERF.pr); resize(); }
   } else if (fps > 57){
     if (++PERF.good >= 3 && PERF.pr < QS.pr - 0.01){ PERF.good = 0; PERF.pr = Math.min(QS.pr, PERF.pr + 0.1); renderer.setPixelRatio(PERF.pr); resize(); }
   }
@@ -407,6 +409,77 @@ function charLOD(dt){
     if (u.lodHidden !== !show || u.lodShadow !== shadow){ u.lodHidden = !show; u.lodShadow = shadow; r.traverse(m => { if (m.isMesh){ m.visible = show && (m.userData.baseVis ?? true); m.castShadow = shadow; } }); }
   });
 }
+
+// Merge a model's static parts that share a material into one mesh (far fewer draw calls). Subtrees whose name
+// matches `keep` (wheels, markers) are left alone; wheel templates are merged inside themselves.
+const _mm = new THREE.Matrix4();
+function mergeStatic(root, keep){
+  try {
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), bins = new Map(), kept = [];
+    const walk = o => { for (const c of o.children){
+      if (keep && keep.test(c.name)){ kept.push(c); continue; }
+      walk(c);
+      if (!c.isMesh || c.isSkinnedMesh || c.isInstancedMesh || c.children.length || Array.isArray(c.material) || !c.geometry || Object.keys(c.geometry.morphAttributes).length || !c.visible) continue;
+      const g = c.geometry, sig = Object.keys(g.attributes).sort().map(k => { const a = g.attributes[k]; return k + a.itemSize + (a.normalized ? 'n' : '') + (a.isInterleavedBufferAttribute ? a.data.array : a.array).constructor.name; }).join(',');
+      const key = c.material.uuid + '|' + sig + (g.index ? '|i' : '|n') + '|' + c.castShadow + c.receiveShadow + '|' + c.renderOrder;
+      if (!bins.has(key)) bins.set(key, []); bins.get(key).push(c);
+    } };
+    walk(root);
+    for (const list of bins.values()){
+      if (list.length < 2) continue;
+      const geos = list.map(m => { const g = m.geometry.clone(); for (const k of Object.keys(g.attributes)) if (g.attributes[k].isInterleavedBufferAttribute) g.setAttribute(k, g.attributes[k].clone()); g.applyMatrix4(_mm.multiplyMatrices(inv, m.matrixWorld)); return g; });
+      const merged = mergeGeometries(geos, false); if (!merged) continue;
+      const m0 = list[0], mesh = new THREE.Mesh(merged, m0.material);
+      mesh.castShadow = m0.castShadow; mesh.receiveShadow = m0.receiveShadow; mesh.renderOrder = m0.renderOrder; mesh.name = m0.name + '_merged';
+      for (const m of list) m.parent.remove(m);
+      root.add(mesh);
+    }
+    for (const k of kept) if (/_Wheel$/.test(k.name)) mergeStatic(k);
+  } catch (e){ console.warn('mergeStatic skipped:', e); }
+  return root;
+}
+
+// Distance culling for whole models (vehicles, boats, aircraft, trains, booths, terminals): a model further away than
+// its size warrants is skipped entirely, in the picture, in the shadows and in the per-frame matrix update.
+const DCULL = { list: [], t: 0, k: { high: 75, medium: 60, low: 45 }[qName] };
+const _dbx = new THREE.Box3(), _dbs = new THREE.Sphere(), _dv = new THREE.Vector3();
+function dcullAdopt(o){
+  if (o === player.obj) return;
+  let n = 0; o.traverse(m => { if (m.isMesh) n++; });
+  if (n < 3){ o.userData.dcSkip = true; return; }
+  o.updateMatrixWorld(true); _dbx.setFromObject(o); if (_dbx.isEmpty()){ o.userData.dcSkip = true; return; }
+  _dbx.getBoundingSphere(_dbs);
+  const u = { far: false, vis: o.visible, cut2: Math.min(4500, Math.max(260, _dbs.radius*DCULL.k))**2, c: o.worldToLocal(_dbs.center.clone()) };
+  o.userData.dc = u;
+  Object.defineProperty(o, 'visible', { configurable: true, get(){ return u.vis && !u.far; }, set(v){ u.vis = v; } });
+  const umw = o.updateMatrixWorld;
+  o.updateMatrixWorld = function(force){ if (u.far) return; umw.call(this, force); };
+  DCULL.list.push(o);
+}
+function updateDCull(dt){
+  DCULL.t -= dt; if (DCULL.t > 0) return; DCULL.t = 0.3;
+  for (const o of scene.children) if (!o.userData.dc && !o.userData.dcSkip && !o.isMesh && !o.isLight && !o.isCamera) dcullAdopt(o);
+  const cp = camera.position, pv = player.veh && player.veh.obj;
+  for (let i = DCULL.list.length - 1; i >= 0; i--){
+    const o = DCULL.list[i]; if (!o.parent){ DCULL.list.splice(i, 1); continue; }
+    const u = o.userData.dc; _dv.copy(u.c).multiply(o.scale).applyQuaternion(o.quaternion).add(o.position);
+    const far = o !== pv && _dv.distanceToSquared(cp) > u.cut2;
+    if (far !== u.far){ u.far = far; if (!far) o.updateMatrixWorld(true); }
+  }
+}
+
+// F3 profiler: average milliseconds per frame for each system, the render submission, draw calls and triangles
+const PROF = { on: false, ms: {}, el: null, t: 0, calls: 0, tris: 0, fps: 0, n: 0, acc: 0,
+  add(k, v){ this.ms[k] = (this.ms[k] ?? v)*0.92 + v*0.08; },
+  frame(r){ this.n++; const now = performance.now(); if (this.last){ this.acc += now - this.last; } this.last = now;
+    if (!this.on) return; this.calls = r.info.render.calls; this.tris = r.info.render.triangles;
+    if (now - this.t < 500) return; this.t = now; this.fps = this.n/(this.acc/1000 || 1); this.n = 0; this.acc = 0;
+    const rows = Object.entries(this.ms).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k.padEnd(10)} ${v.toFixed(2)} ms`);
+    this.el.textContent = `FPS ${this.fps.toFixed(0)} · res ${renderer.getPixelRatio().toFixed(2)}x · people ${PERF.budget}\n${rows.join('\n')}`; }
+};
+function PT(k, f){ if (!PROF.on) return f(); const a = performance.now(); const r = f(); PROF.add(k, performance.now() - a); return r; }
+function toggleProf(){ PROF.on = !PROF.on; if (!PROF.el){ PROF.el = document.createElement('pre'); PROF.el.id = 'prof'; document.body.append(PROF.el); } PROF.el.hidden = !PROF.on; }
 
 /* ================= procedural textures ================= */
 function tileNoise(N, seed, oct){
@@ -453,6 +526,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene(); { const s2 = new Sky(); s2.material = sky.material; s2.scale.setScalar(500); envScene.add(s2); }
 const envGround = new THREE.Mesh(new THREE.CircleGeometry(400, 24), new THREE.MeshBasicMaterial({ color: 0x3b3a2c })); envGround.rotation.x = -Math.PI/2; envGround.position.y = -30; envScene.add(envGround);
 let envRT = null;
+let envKey = '';
 function updateEnv(){ const old = envRT; envRT = pmrem.fromScene(envScene, 0, 0.1, 1000); scene.environment = envRT.texture; if (old) old.dispose(); }
 const stars = (() => {
   const n = 2600, p = new Float32Array(n*3), r = rng(5);
@@ -666,6 +740,21 @@ for (const [m, k] of [[vegMat, 0.013], [vegMat2, 0.05]]){
   };
 }
 const VEG_MAT = { broad: vegMat, conifer: vegMat, snowpine: vegMat, palm: vegMat2, bush: vegMat, rock: vegMat, weed: vegMat2, coral: vegMat, lowbroad: vegMat, lowcon: vegMat };
+const VEG_LOW = { broad: 'lowbroad', conifer: 'lowcon', snowpine: 'lowcon' };
+// Vegetation level of detail: full trees (and their shadows) only in chunks close to the camera
+const VEG_NEAR = { high: 300, medium: 220, low: 150 }[qName];
+let vegT = 0;
+function updateVegLOD(dt){
+  vegT -= dt; if (vegT > 0) return; vegT = 0.25;
+  const px = camera.position.x, pz = camera.position.z;
+  for (const ch of chunks.values()){
+    if (!ch.vegLOD && !ch.veg.length) continue;
+    const x0 = ch.cx*CH, z0 = ch.cz*CH, dx = Math.max(x0 - px, 0, px - x0 - CH), dz = Math.max(z0 - pz, 0, pz - z0 - CH), d = Math.hypot(dx, dz);
+    const full = d < VEG_NEAR;
+    if (ch.vegLOD) for (const [hi, lo] of ch.vegLOD){ hi.visible = full; lo.visible = !full; }
+    for (const m of ch.veg) if (m.userData.shadow) m.castShadow = d < 120;
+  }
+}
 const TREE_R = { broad: 0.4, conifer: 0.35, snowpine: 0.35, palm: 0.25, rock: 1.1 };
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 function vegetate(ch, cx, cz){
@@ -700,7 +789,14 @@ function vegetate(ch, cx, cz){
     }
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.castShadow = near && type !== 'weed' && type !== 'coral'; im.receiveShadow = true; im.computeBoundingSphere();
+    im.userData.shadow = im.castShadow;
     scene.add(im); meshes.push(im);
+    const lowT = near && VEG_LOW[type];
+    if (lowT){ // same trees with a cheap model, shown when the chunk is not right next to the camera
+      const lo = new THREE.InstancedMesh(VG[lowT], vegMat, cnt); lo.instanceMatrix = im.instanceMatrix; lo.instanceColor = im.instanceColor;
+      lo.boundingSphere = im.boundingSphere; lo.receiveShadow = true; lo.castShadow = false; lo.visible = false; scene.add(lo); meshes.push(lo);
+      (ch.vegLOD ||= []).push([im, lo]);
+    }
   }
   ch.veg = meshes; ch.trees = near ? new Float32Array(trees) : null;
 }
@@ -902,6 +998,11 @@ const MODEL_DIMS = { apartment_a: [21.5, 18.2, 24.8], apartment_b: [17.5, 18.6, 
 const MODEL_LOOK = { apartment_a: { style: 2, col: 0xd49a7c }, apartment_b: { style: 0, col: 0xe2d8c0 }, chawl_c: { style: 2, col: 0x7aa3b6 }, apartment_d: { style: 2, col: 0xa3bd8e }, office_tower: { style: 1, col: 0x5d7484 } };
 const CITYM = { list: [], boxIM: null, ims: {}, glow: [], ready: false, t: 0, R: { high: 320, medium: 220, low: 140 }[qName], cap: { high: 40, medium: 24, low: 12 }[qName] };
 const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
+const CITY_DETAIL = { high: 170, medium: 130, low: 90 }[qName];
+const _frus = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere();
+function camFrustum(){ camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_pm); return _frus; }
+// generous sphere so a building is drawn slightly before it enters the view (the list refreshes every 0.15 s)
+const inView = (m4, r, lift) => { _sph.center.setFromMatrixPosition(m4); _sph.center.y += lift; _sph.radius = r; return _frus.intersectsSphere(_sph); };
 async function loadCityModels(progress){
   const loader = new GLTFLoader(), keys = Object.keys(MODEL_DIMS);
   for (let k = 0; k < keys.length; k++){
@@ -909,8 +1010,8 @@ async function loadCityModels(progress){
     try {
       const gltf = await loader.loadAsync('models/' + key + '.json'); gltf.scene.updateMatrixWorld(true);
       const parts = [];
-      gltf.scene.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const mat = o.material; mat.envMapIntensity = ENV_I; if (/Paint|Plaster/.test(mat.name)) mat.color.multiplyScalar(1.3); if (mat.emissive && mat.emissive.getHex()){ mat.emissiveIntensity = 0; CITYM.glow.push(mat); } parts.push(new THREE.InstancedMesh(geo, mat, CITYM.cap)); });
-      for (const im of parts){ im.count = 0; im.frustumCulled = false; im.castShadow = qName === 'high'; im.receiveShadow = true; scene.add(im); }
+      gltf.scene.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const mat = o.material; mat.envMapIntensity = ENV_I; if (/Paint|Plaster/.test(mat.name)) mat.color.multiplyScalar(1.3); if (mat.emissive && mat.emissive.getHex()){ mat.emissiveIntensity = 0; CITYM.glow.push(mat); } const im = new THREE.InstancedMesh(geo, mat, CITYM.cap); im.userData.detail = /Railing|Gate|Aluminium|Frame|WaterTank|Grille|Pipe/i.test(mat.name); parts.push(im); });
+      for (const im of parts){ im.count = 0; im.frustumCulled = false; im.castShadow = qName === 'high' && !im.userData.detail; im.receiveShadow = true; scene.add(im); }
       CITYM.ims[key] = parts;
     } catch (e){ console.warn('Building model did not load, keeping boxes:', key, e); }
     progress((k + 1)/keys.length); await frameYield();
@@ -925,11 +1026,17 @@ function updateCityLOD(cx, cz){
   const near = [];
   for (let i = 0; i < list.length; i++){ const b = list[i], d2 = (b.x - cx)**2 + (b.z - cz)**2; if (d2 < R2 && CITYM.ims[b.type]) near.push([d2, i]); }
   near.sort((a, b) => a[0] - b[0]);
-  const want = new Set();
-  for (const [, i] of near){ const b = list[i]; if (counts[b.type] >= CITYM.cap) continue; const n = counts[b.type]++; for (const im of CITYM.ims[b.type]) im.setMatrixAt(n, b.m4); want.add(i); }
+  const want = new Set(), dcount = {}, DR2 = CITY_DETAIL*CITY_DETAIL; camFrustum();
+  for (const [d2, i] of near){
+    const b = list[i]; if (counts[b.type] >= CITYM.cap) continue; want.add(i);
+    // behind the camera: keep the detailed slot (no box) but draw nothing
+    const r = MODEL_DIMS[b.type][2]*0.6 + 30; if (d2 > 3600 && !inView(b.m4, r, MODEL_DIMS[b.type][2]*0.5)) continue;
+    const n = counts[b.type]++, close = d2 < DR2; if (close) dcount[b.type] = n + 1;
+    for (const im of CITYM.ims[b.type]) if (close || !im.userData.detail) im.setMatrixAt(n, b.m4);
+  }
   const dirtyBoxes = new Set();
   for (let i = 0; i < list.length; i++){ const w = want.has(i), b = list[i]; if (w !== b.detailed){ b.detailed = w; b.box.setMatrixAt(b.bi, w ? ZERO_M4 : b.boxM); dirtyBoxes.add(b.box); } }
-  for (const k in CITYM.ims) for (const im of CITYM.ims[k]){ im.count = counts[k]; im.instanceMatrix.needsUpdate = true; }
+  for (const k in CITYM.ims) for (const im of CITYM.ims[k]){ im.count = im.userData.detail ? (dcount[k] || 0) : counts[k]; im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; }
   for (const bx of dirtyBoxes) bx.instanceMatrix.needsUpdate = true;
 }
 
@@ -979,11 +1086,13 @@ function updatePropsLOD(cx, cz){
   for (const p of PROPS.list){ const d2 = (p.x - cx)**2 + (p.z - cz)**2; if (d2 < R2) near.push([d2, p]); }
   near.sort((a, b) => a[0] - b[0]);
   for (const k in PROPS.ims) for (const im of PROPS.ims[k]) im.userData.n = 0;
-  for (const [, p] of near){
+  camFrustum();
+  for (const [d2, p] of near){
+    if (d2 > 900 && !inView(p.m4, 14, 4)) continue;
     const parts = PROPS.ims[p.type], c = counts[p.type] || 0; if (!parts || c >= PROP_CAP[p.type]) continue; counts[p.type] = c + 1;
     for (const im of parts){ if (im.userData.variant !== undefined && im.userData.variant !== p.v) continue; im.setMatrixAt(im.userData.n++, p.m4); }
   }
-  for (const k in PROPS.ims) for (const im of PROPS.ims[k]){ im.count = im.userData.n; im.instanceMatrix.needsUpdate = true; }
+  for (const k in PROPS.ims) for (const im of PROPS.ims[k]){ im.count = im.userData.n; im.visible = im.count > 0; im.instanceMatrix.needsUpdate = true; }
 }
 // Lay props along every street: poles with sagging power lines on one kerb, trees, bus shelters,
 // chai carts, paan shops, dustbins and hoardings just inside the block edges.
@@ -1990,7 +2099,7 @@ async function loadVehicleModels(){
         o.castShadow = true; o.receiveShadow = true; o.material.envMapIntensity = ENV_I*1.4;
         if (/HeadLamp/.test(o.material.name)) o.material = MAT.headL; else if (/TailLamp/.test(o.material.name)) o.material = MAT.tailL;
       });
-      VEHM[key] = gltf.scene;
+      VEHM[key] = mergeStatic(gltf.scene, /_Wheel$|_W_[FR]\d_[LRC]$/);
     } catch (e){ console.warn('Vehicle model did not load, keeping the simple one:', key, e); }
   }
 }
@@ -2088,7 +2197,7 @@ async function loadTrafficModels(){
   } catch (e){ console.warn('Signal model did not load:', e); }
   const disc = new THREE.CircleGeometry(0.115, 16);
   for (const [k, r, gg, b] of [['R', 5, 0.2, 0.1], ['A', 5, 2.6, 0.1], ['G', 0.1, 5, 1.4]]){ const im = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gg, b) }), SIG.poles.length*2); im.count = 0; im.frustumCulled = false; scene.add(im); SIG.lamps[k] = im; }
-  let booth = null; try { booth = (await loader.loadAsync('models/police_booth.json')).scene; } catch (e){ console.warn('Police booth did not load:', e); }
+  let booth = null; try { booth = mergeStatic((await loader.loadAsync('models/police_booth.json')).scene); } catch (e){ console.warn('Police booth did not load:', e); }
   for (const j of SIG.junctions.values()){
     if (!j.booth) continue;
     if (booth){ const b = booth.clone(true); b.position.set(j.x, CITY.h + 0.06, j.z); b.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(b); }
@@ -2687,7 +2796,7 @@ const standOf = (A, gate) => { const T = termOf(A); return { x: T.x + (gate ? 37
 function updateWallet(){ $('#wallet').textContent = `Wallet ₹${Math.round(player.money).toLocaleString('en-IN')}`; }
 async function loadAirports(){
   const loader = new GLTFLoader();
-  for (const k of ['air_jet', 'air_cargo', 'air_terminal']){ try { const g = await loader.loadAsync('models/' + k + '.json'); g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = ENV_I*1.3; } }); FLY.models[k] = g.scene; } catch (e){ console.warn('Airport model did not load:', k, e); } }
+  for (const k of ['air_jet', 'air_cargo', 'air_terminal']){ try { const g = await loader.loadAsync('models/' + k + '.json'); g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = ENV_I*1.3; } }); FLY.models[k] = mergeStatic(g.scene); } catch (e){ console.warn('Airport model did not load:', k, e); } }
   for (const A of AIRS){
     const T = termOf(A);
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(300, 120), std({ color: 0x5a5c5f, roughness: 0.9, map: detailTex })); apron.rotation.x = -Math.PI/2; apron.position.set(T.x, A.h + 0.045, A.z + 92); apron.receiveShadow = true; scene.add(apron);
@@ -2850,7 +2959,7 @@ function containerStack(cells, rnd){
 }
 function loadMarineModels(){
   const loader = new GLTFLoader();
-  return Promise.all(['ship_cargo', 'ship_ferry', 'port_crane', 'boat_fishing', 'ferry_terminal'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); MAR.models[k] = g.scene; }).catch(e => console.warn('Marine model did not load:', k, e))));
+  return Promise.all(['ship_cargo', 'ship_ferry', 'port_crane', 'boat_fishing', 'ferry_terminal'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); MAR.models[k] = k === 'port_crane' ? g.scene : mergeStatic(g.scene); }).catch(e => console.warn('Marine model did not load:', k, e))));
 }
 const concMat = () => std({ color: 0x9a968c, roughness: 0.92, map: detailTex });
 function buildPortInfra(){
@@ -3078,7 +3187,7 @@ function sToX(sv){ const c = RL.cum; let lo = 0, hi = c.length - 1; sv = clamp(s
 function boardTex(hi, en){ return canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#f5c518'; x.fillRect(0, 0, w, h); x.strokeStyle = '#111'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = "700 40px 'Noto Sans Devanagari', sans-serif"; x.fillText(hi, w/2, 54); x.font = "700 32px Rajdhani, Arial"; x.fillText(en, w/2, 100); }); }
 async function loadRail(){
   const loader = new GLTFLoader();
-  await Promise.all(['rail_emu_cab', 'rail_emu_car', 'rail_hsr_nose', 'rail_hsr_car', 'rail_station', 'rail_canopy', 'bus_stand'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); RL.models[k] = g.scene; }).catch(e => console.warn('Rail model did not load:', k, e))));
+  await Promise.all(['rail_emu_cab', 'rail_emu_car', 'rail_hsr_nose', 'rail_hsr_car', 'rail_station', 'rail_canopy', 'bus_stand'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); RL.models[k] = mergeStatic(g.scene); }).catch(e => console.warn('Rail model did not load:', k, e))));
   buildCum(); buildCoastLine(); buildLinks(); buildBusPath();
   RL.trains.push(makeRailTrain('local'), makeRailTrain('bullet'));
   for (const [i, dir] of [[0, 1], [1, -1]]){ const b = buildFromModel('bus', 0xc0392b); if (!b) continue; scene.add(b.g); RL.buses.push({ ...b, name: i ? 'Konkan Bandar Express' : 'Sagar Nagar Express', s: xToS(dir > 0 ? CL.s0x : CL.s1x) - 0, dir, v: 0, state: 'stop', t: 20 + i*45, fare: 35 }); }
@@ -3671,6 +3780,7 @@ function updateMusic(dt){
 }
 $('#rplay').addEventListener('click', () => toggleRadio());
 $('#mtoggle').addEventListener('click', e => { e.stopPropagation(); toggleRadio(); });
+$('#rtoggle').addEventListener('click', e => { e.stopPropagation(); toggleRain(); });
 try { if (localStorage.getItem('bow_music') === '1') setTimeout(() => toggleRadio(true), 0); } catch (e) {}
 $('#rnext').addEventListener('click', () => setTrack(MUSIC.idx + 1));
 $('#rprev').addEventListener('click', () => setTrack(MUSIC.idx - 1));
@@ -3685,11 +3795,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') interact();
   else if (e.code === 'KeyG'){ const A = player.mode === 'foot' && nearestAgent(); if (A) openChat(A); else toast('Nobody close enough to chat', 'Walk up to someone and press G.', 1600); }
   else if (e.code === 'KeyR') toggleRadio();
+  else if (e.code === 'KeyU') toggleRain();
+  else if (e.code === 'F3'){ e.preventDefault(); toggleProf(); }
   else if (e.code === 'KeyV' && player.mode === 'foot') switchHero(1);
   else if (e.code === 'KeyB'){ if (MUSIC.on) setTrack(MUSIC.idx + 1); }
   else if (e.code === 'KeyC'){ cam.mode = cam.mode === 'third' ? 'first' : cam.mode === 'first' ? 'selfie' : 'third'; toast({ third: 'Camera: behind', first: 'Camera: first person', selfie: 'Camera: selfie' }[cam.mode], null, 1000); }
   else if (e.code === 'KeyM'){ const m = $('#map'); m.hidden = !m.hidden; if (!m.hidden){ drawBigMap(); document.exitPointerLock?.(); } }
-  else if (e.code === 'KeyN'){ const order = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'haze']; setWeatherKind(order[(order.indexOf(WX.kind) + 1) % order.length]); WX.t = 2; WX.hold = 1; }
+  else if (e.code === 'KeyN'){ const order = ['clear', 'cloudy', 'rain', 'storm', 'fog', 'haze'].filter(k => RAINCFG.on || noRain(k) === k); setWeatherKind(order[(order.indexOf(WX.kind) + 1) % order.length]); WX.t = 2; WX.hold = 1; }
   else if (e.code === 'KeyH'){ $('#help').hidden = !$('#help').hidden; }
   else if (SPAWN_KEYS[e.code]) spawnVehicle(SPAWN_KEYS[e.code]);
   else if (e.code === 'Escape'){ $('#map').hidden = true; }
@@ -3748,6 +3860,17 @@ const W = { time: 8.5, weather: 'clear', wet: 0, cover: 0.3, storm: false, fog: 
 // Seasons follow today's real date on the Konkan coast: monsoon June-September, a mild post-monsoon,
 // a cool dry winter with morning fog, and a hot hazy summer with pre-monsoon thunderstorms in May.
 const WX = { t: 0.3, kind: 'clear', flashT: 6, flash: 0, hold: 0 };
+// Rain can be switched off (the default); rain and storms then become cloudy skies
+const RAINCFG = { on: false };
+try { RAINCFG.on = localStorage.getItem('bow-rain') === 'on'; } catch (e) {}
+const noRain = k => !RAINCFG.on && (k === 'rain' || k === 'storm') ? 'cloudy' : k;
+function rainBtn(){ const b = document.getElementById('rtoggle'); if (b){ b.textContent = `☂ Rain: ${RAINCFG.on ? 'On' : 'Off'}`; b.setAttribute('aria-pressed', RAINCFG.on ? 'true' : 'false'); } }
+queueMicrotask(rainBtn);
+function toggleRain(){
+  RAINCFG.on = !RAINCFG.on; try { localStorage.setItem('bow-rain', RAINCFG.on ? 'on' : 'off'); } catch (e) {}
+  rainBtn(); if (!RAINCFG.on && (WX.kind === 'rain' || WX.kind === 'storm')) setWeatherKind('cloudy', true);
+  toast(RAINCFG.on ? 'Rain on' : 'Rain off', RAINCFG.on ? 'Rain and storms follow the season' : 'No rain or storms', 1500, true);
+}
 function seasonNow(){ const m = new Date().getMonth(); return m >= 5 && m <= 8 ? 'monsoon' : m >= 9 && m <= 10 ? 'post' : m === 11 || m <= 1 ? 'winter' : m === 4 ? 'premonsoon' : 'summer'; }
 const SEASON_NAME = { monsoon: 'Monsoon', post: 'Post-monsoon', winter: 'Winter', summer: 'Summer', premonsoon: 'Pre-monsoon' };
 const SEASON_T = { monsoon: [29, 24], post: [32, 23], winter: [29, 16], summer: [35, 26], premonsoon: [36, 28] };
@@ -3765,6 +3888,7 @@ function nextWeather(){
   return 'clear';
 }
 function setWeatherKind(k, quiet){
+  k = noRain(k); if (k === WX.kind) quiet = true;
   WX.kind = k; W.storm = k === 'storm'; W.weather = k === 'storm' || k === 'rain' ? 'rain' : k === 'cloudy' ? 'cloudy' : 'clear';
   if (!quiet) toast({ clear: 'Skies clearing', cloudy: 'Clouds rolling in', rain: seasonNow() === 'monsoon' ? 'Monsoon rain' : 'Rain shower', storm: 'Thunderstorm!', fog: 'Morning fog', haze: 'Hot and hazy' }[k], `${SEASON_NAME[seasonNow()]} weather`, 1800, true);
 }
@@ -3815,7 +3939,7 @@ function updateWorld(dt, t){
   bloom.strength = lerp(0.22, 0.45, U.night.value);
   lampMat.emissiveIntensity = U.night.value*3; MAT.headL.emissiveIntensity = 0.3 + U.night.value*4; MAT.tailL.emissiveIntensity = 0.4 + U.night.value*2.5;
   U.wind.value = W.weather === 'rain' ? 1.8 : 1;
-  envT -= dt; if (envT <= 0){ envT = 2; envGround.material.color.copy(hemi.groundColor).multiplyScalar(lerp(0.05, 0.5, day)); updateEnv(); }
+  envT -= dt; if (envT <= 0){ envT = 2; const key = Math.round(day*12) + ':' + Math.round(W.cover*6) + ':' + Math.round(gold*6); if (key !== envKey){ envKey = key; envGround.material.color.copy(hemi.groundColor).multiplyScalar(lerp(0.05, 0.5, day)); updateEnv(); } }
   // weather particles follow the camera
   const cp = camera.position, alt = Math.max(cp.y, groundAt(cp.x, cp.z));
   const snowy = W.weather !== 'clear' && alt > snowLine(cp.x, cp.z) - 300;
@@ -3836,39 +3960,39 @@ function frame(now){
   const dt = Math.min(0.05, (now - GAME.last)/1000); GAME.last = now; GAME.t += dt; const t = GAME.t;
   U.time.value = t;
   if (GAME.ready){
-    if (GAME.started && $('#map').hidden) updatePlayer(dt, t);
+    if (GAME.started && $('#map').hidden) PT('Player', () => updatePlayer(dt, t));
     else if (!GAME.started){ animHuman(player.obj, 'idle', 0, dt, t); }
     const p = player.pos;
-    updateChunks(p.x, p.z, GAME.started ? 6 : 12);
-    updateGrass(p.x, p.z, 2);
-    updateTrain(dt);
+    PT('Veg', () => updateVegLOD(dt)); PT('Cull', () => updateDCull(dt)); PT('Chunks', () => updateChunks(p.x, p.z, GAME.started ? 6 : 12));
+    PT('Grass', () => updateGrass(p.x, p.z, 2));
+    PT('Train', () => updateTrain(dt));
     for (const v of vehicles) if (v !== player.veh && v.kind !== 'plane' && v.kind !== 'heli'){ if (v.kind === 'boat') v.update(dt, null); else if (v.speed > 0.05 || !v.grounded) v.update(dt, null); }
     for (const v of vehicles) if (v !== player.veh && (v.kind === 'heli' || v.kind === 'plane') && !v.grounded) v.update(dt, null);
     GAME.spawnT -= dt; if (GAME.spawnT <= 0){ GAME.spawnT = 0.6; spawnTraffic(p.x, p.z); spawnWalker(p.x, p.z); spawnAnimals(p.x, p.z); }
     SIG.t -= dt; if (SIG.t <= 0){ SIG.t = 0.2; updateSignals(); } animateCops(dt, t); updateConvoy(dt); if (GAME.started) checkLaw();
-    updateFlights(dt, t);
-    updateSea(dt, t);
-    updateRail(dt, t);
-    updateLife(dt, t); updateMusic(dt);
-    updateTraffic(dt, p.x, p.z); updateWalkers(dt, t, p.x, p.z); updateAnimals(dt, t, p.x, p.z); updateBirds(dt, t, p.x, p.z); updateMarine(dt, t, p.x, p.z, camera.position.y);
+    PT('Flights', () => updateFlights(dt, t));
+    PT('Sea', () => updateSea(dt, t));
+    PT('Rail', () => updateRail(dt, t));
+    PT('Life', () => updateLife(dt, t)); PT('Music', () => updateMusic(dt));
+    PT('Traffic', () => updateTraffic(dt, p.x, p.z)); PT('Walkers', () => updateWalkers(dt, t, p.x, p.z)); PT('Animals', () => updateAnimals(dt, t, p.x, p.z)); PT('Birds', () => updateBirds(dt, t, p.x, p.z)); PT('Marine', () => updateMarine(dt, t, p.x, p.z, camera.position.y));
     if (CG.flag) CG.flag.rotation.y = Math.sin(t*2.2)*0.25;
-    CITYM.t -= dt; if (CITYM.t <= 0){ CITYM.t = 0.4; updateCityLOD(camera.position.x, camera.position.z); updatePropsLOD(camera.position.x, camera.position.z); for (const m of CITYM.glow) m.emissiveIntensity = U.night.value*3; for (const m of PROPS.adMats) m.emissiveIntensity = U.night.value*0.6; }
+    CITYM.t -= dt; if (CITYM.t <= 0){ CITYM.t = 0.15; updateCityLOD(camera.position.x, camera.position.z); updatePropsLOD(camera.position.x, camera.position.z); for (const m of CITYM.glow) m.emissiveIntensity = U.night.value*3; for (const m of PROPS.adMats) m.emissiveIntensity = U.night.value*0.6; }
     waterNormal.offset.x += dt*0.008; waterNormal.offset.y += dt*0.005;
     const sx = Math.round(camera.position.x), sz = Math.round(camera.position.z); water.position.set(sx, 0, sz); U.waterCenter.value.set(sx, sz);
-    if (GAME.freeCam) {} else if (GAME.started) updateCamera(dt, t); else introCamera(dt, t);
-    updateWorld(dt, t);
+    if (GAME.freeCam) {} else if (GAME.started) PT('Camera', () => updateCamera(dt, t)); else introCamera(dt, t);
+    PT('World', () => updateWorld(dt, t));
     const under = camera.position.y < WAVE(camera.position.x, camera.position.z, t) - 0.05 && H(camera.position.x, camera.position.z) < 0;
     $('#under').hidden = !under; if (under){ scene.fog.color.setRGB(0.02, 0.12, 0.16); scene.fog.density = 0.045; }
     if (GAME.started){
       player.stamina = Math.min(100, player.stamina + (keys.ShiftLeft || keys.ShiftRight ? 0 : 16)*dt);
       player.health = Math.min(100, player.health + 1.5*dt);
       if (player.health <= 0){ player.health = 100; toast('You blacked out', 'You wake up in Sagar Nagar, a little bruised.', 3000); teleport(spawnPoint.x, spawnPoint.z); }
-      GAME.hudT -= dt; if (GAME.hudT <= 0){ GAME.hudT = 0.1; updateHUD(); }
+      GAME.hudT -= dt; if (GAME.hudT <= 0){ GAME.hudT = 0.1; PT('HUD', () => updateHUD()); }
       updateAudio(t);
     }
   }
   charLOD(dt); perfTick(PERF.lastNow ? (performance.now() - PERF.lastNow)/1000 : 0); PERF.lastNow = performance.now();
-  composer.render(dt);
+  const r0 = performance.now(); composer.render(dt); PROF.add('render', performance.now() - r0); PROF.frame(renderer);
   requestAnimationFrame(frame);
 }
 function introCamera(dt, t){
@@ -3977,6 +4101,6 @@ $('#play').addEventListener('click', () => {
   if (!isTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
   toast('Welcome to Sagar Nagar', 'Your fleet is parked right here. Walk up to one and press F.', 3500);
 });
-if (/[?&]debug/.test(location.search)) window.__g = { LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
+if (/[?&]debug/.test(location.search)) window.__g = { DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>
