@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 21 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 22 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -49,7 +49,7 @@ The menu shows the build number under the buttons (for example "Build 21 · Ghib
 
 ### Cities and people
 - **Sagar Nagar**, a river city, and **Konkan Bandar**, a port town, with Blender-built apartment blocks, chawls and office towers, street props (chai carts, paan shops, hoardings, poles with wires, bus stops), parks and a temple.
-- **Ghibli-inspired character art:** every character is drawn in a hand-painted anime style, with soft two-tone cel shading, a warm rim light on skin, thin ink outlines, and big warm-brown anime eyes with sparkles. The Explorer Kid wears a storybook palette: red cap, round glasses, cream shirt, navy shorts, mustard scarf and an olive backpack.
+- **Ghibli-inspired character art:** every character is drawn in a hand-painted anime style, with soft two-tone cel shading, a warm rim light on skin, thin ink outlines, and big warm-brown anime eyes with sparkles. The Explorer Kid has a reshaped anime face (softer rounded cheeks, a small chin and nose, a small rosy mouth), soft clumped hair that frames the face under the cap, round glasses sized to the eyes, and a storybook palette: red cap, round glasses, cream shirt, navy shorts, mustard scarf and an olive backpack.
 - **Choose your character** with the buttons on the menu: the *Explorer Kid* (red cap, round glasses, scarf and backpack), *Raj* or *Priya*. **New outfit** changes their clothes, and **V** switches character during play.
 - All characters are rigged in Blender with a 19-bone skeleton. They blink, smile, talk with moving mouths, raise their eyebrows, and their hair, braids, scarves and backpacks swing as they move. Animations include walk, run, idle breathing, jump, swim, sit, ride, dance, talk, wave, eat and sleep.
 - **Daily life:** thirty named residents, each with a home, a job, a personality and a schedule that follows the in-game clock:
@@ -126,7 +126,7 @@ index.html                 the whole game (HTML, CSS and JavaScript in one file)
 .github/workflows/          CI checks and the GitHub Pages deployment
 scripts/check-game.mjs     the checks CI runs
 models/                    3D models exported from Blender (glTF as .json with embedded data)
-  char_*_b16.json          rigged characters: hero kid, townsman, townswoman
+  char_*_b22.json          rigged characters: hero kid, townsman, townswoman
   veh_*.json               cars, auto-rickshaw, bus, truck, motorbike, police, army
   air_*.json               airliner, freighter, terminal
   ship_*.json, port_*.json ferry, container ship, quay crane; boat_fishing.json, ferry_terminal.json
@@ -134,6 +134,7 @@ models/                    3D models exported from Blender (glTF as .json with e
   apartment_*.json, chawl_c.json, office_tower.json, prop_*.json, traffic_signal.json, police_booth.json
 blender/
   SagarNagar_City.blend    every game model in one Blender file (cities, vehicles, aircraft, ships, trains, characters)
+  CH_Hero_Ghibli.blend     the Explorer Kid with the Ghibli-style face and hair (rig, mesh with expression shapes, metaball hair source)
   SagarNagar_ApartmentA.blend, SM_SagarNagar_ApartmentA.*  the first building, with an FBX/GLB export for Unreal Engine
   ApartmentA-README.md     notes on importing that building into Unreal Engine 5
   Textures/                PBR textures for the buildings

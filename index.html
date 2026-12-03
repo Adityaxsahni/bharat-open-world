@@ -199,7 +199,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '21', CHAR_V = '16';
+const BUILD = '22', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -1461,14 +1461,21 @@ function animeEyeTex(){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; return t;
 }
 let EYE_TEX = null;
+// the mouth is drawn a few millimetres toward the camera so it always reads on top of the cheeks, as in a painted face
+const nudge = d => sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n  mvPosition.z += ${d.toFixed(4)}; gl_Position = projectionMatrix*mvPosition;`); };
+function lipShader(sh){ skinShader(sh); nudge(0.003)(sh); }
 function toonMat(n, color, extra){ const m = new THREE.MeshToonMaterial(Object.assign({ name: n, color, gradientMap: TOON_GRAD }, extra)); m.userData.toon = true; return m; }
 function stylizeCharMat(m){
   const n = m.name, base = n.replace(/\.\d+$/, ''), col = HERO_PAL[base] !== undefined ? new THREE.Color(HERO_PAL[base]) : m.color.clone();
   if (n.startsWith('M_Eye')){ EYE_TEX ||= animeEyeTex(); return new THREE.MeshBasicMaterial({ name: n, map: EYE_TEX, color: 0xffffff }); }
   if (n.startsWith('M_Glasses')) return new THREE.MeshBasicMaterial({ name: n, color: 0x9a7650 });
-  if (n.startsWith('M_Mouth')) return new THREE.MeshBasicMaterial({ name: n, color: 0x6e2a24 });
+  if (n.startsWith('M_Mouth')){ const p = new THREE.MeshBasicMaterial({ name: n, color: 0x6e2a24, side: THREE.DoubleSide }); p.onBeforeCompile = nudge(0.002); p.customProgramCacheKey = () => 'charmouth'; return p; }
   if (n.startsWith('M_Print')) return new THREE.MeshBasicMaterial({ name: n, color: m.color, map: m.map || null });
-  if (n.startsWith('M_Skin') || n.startsWith('M_Lip') || n.startsWith('M_Fore')){
+  if (n.startsWith('M_Lip')){   // the lip and mouth meshes face inward in the models, so draw both sides
+    const p = toonMat(n, col, { vertexColors: m.vertexColors, gradientMap: TOON_SKIN, side: THREE.DoubleSide });
+    p.userData.obc = lipShader; p.onBeforeCompile = lipShader; p.customProgramCacheKey = () => 'charlip'; return p;
+  }
+  if (n.startsWith('M_Skin') || n.startsWith('M_Fore')){
     const p = toonMat(n, col, { vertexColors: m.vertexColors, gradientMap: TOON_SKIN });
     p.userData.obc = skinShader; p.onBeforeCompile = skinShader; p.customProgramCacheKey = () => 'charskin'; return p;
   }
@@ -1495,7 +1502,7 @@ function skinShader(sh){
 }
 function charMat(src, hex, rough){
   const k = src.name + ':' + hex + ':' + (rough ?? '');
-  if (!charMats.has(k)){ const m = src.clone(); m.color.setHex(hex); if (rough != null && m.roughness !== undefined) m.roughness = Math.max(rough, m.roughness); if (src.userData.obc){ m.onBeforeCompile = src.userData.obc; m.customProgramCacheKey = () => 'charskin'; } charMats.set(k, m); }
+  if (!charMats.has(k)){ const m = src.clone(); m.color.setHex(hex); if (rough != null && m.roughness !== undefined) m.roughness = Math.max(rough, m.roughness); if (src.userData.obc){ m.onBeforeCompile = src.userData.obc; m.customProgramCacheKey = src.customProgramCacheKey; } charMats.set(k, m); }
   return charMats.get(k);
 }
 const GLINT_GEO = new THREE.SphereGeometry(1, 8, 6), GLINT_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -1511,7 +1518,7 @@ function makeCharacter(o){
     if (o.hero && o.keepLook && !n.startsWith('M_Skin') && !n.startsWith('M_Lip')) return;
     if (n.startsWith('M_Cap')){ if (o.cap) m.material = charMat(m.material, o.cap); }
     else if (n.startsWith('M_Skin')) m.material = charMat(m.material, skin);
-    else if (n.startsWith('M_Lip')) m.material = charMat(m.material, shade(skin, 0.7, 1.28));
+    else if (n.startsWith('M_Lip')) m.material = charMat(m.material, shade(skin, 0.58, 1.38));
     else if (n.startsWith('M_Top')) m.material = charMat(m.material, top, o.topRough);
     else if (n.startsWith('M_Fore')) m.material = charMat(m.material, o.sleeve === 'long' ? top : skin);
     else if (n.startsWith('M_Bottom')) m.material = charMat(m.material, bottom);
