@@ -1,0 +1,135 @@
+# Bharat Open World
+
+An open-world game set on India's Konkan coast, running in the browser. Two cities, a container port, airports, a coastal railway with a bullet train, ferries, buses, traffic with police and signals, the sea, the mountains, and thirty residents who live out a full day: they sleep, jog, drink chai, go to work, chat, dance at the evening garba and take trips to the other city.
+
+Everything you see was modelled in Blender and runs in real time with [three.js](https://threejs.org/).
+
+![Morning chai at a street stall](docs/screenshots/chai-stall-morning.jpg)
+
+## Play
+
+- **Online:** https://adityaxsahni.github.io/bharat-open-world/ (GitHub Pages, once enabled for this repository)
+- **Locally:** the game loads its 3D models over HTTP, so it needs a small web server rather than opening the file directly:
+
+  ```bash
+  git clone https://github.com/Adityaxsahni/bharat-open-world.git
+  cd bharat-open-world
+  python -m http.server 8000
+  ```
+
+  Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
+
+The menu shows the build number under the hero buttons (for example "Build 16 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+
+## Controls
+
+| Key | Action |
+|---|---|
+| W A S D, Shift | Move, sprint |
+| Mouse | Look (click the world first) |
+| Space | Jump, swim up |
+| Q | Dive underwater |
+| F | Get in or out of a vehicle; buy a ticket for a flight, ferry, train or bus; get off at a stop |
+| G | Chat with the resident next to you |
+| R | Music on or off (or use the **Music** button on the screen) |
+| B | Next song |
+| 1–0, K, J, P | Call a car, motorbike, cycle, auto-rickshaw, bus, truck, speedboat, jet ski, helicopter or plane |
+| C | Camera: behind, first person, selfie |
+| M | Map with fast travel |
+| N | Change the weather |
+| T (hold) | Speed up time |
+| H | Show or hide the help panel |
+
+## What is in the world
+
+### Cities and people
+- **Sagar Nagar**, a river city, and **Konkan Bandar**, a port town, with Blender-built apartment blocks, chawls and office towers, street props (chai carts, paan shops, hoardings, poles with wires, bus stops), parks and a temple.
+- **Choose your hero** on the menu: the *Explorer Kid* (red cap, round glasses, scarf and backpack), *Raj* or *Priya*. **New outfit** changes their clothes.
+- All characters are rigged in Blender with a 19-bone skeleton. They blink, smile, talk with moving mouths, raise their eyebrows, and their hair, braids, scarves and backpacks swing as they move. Animations include walk, run, idle breathing, jump, swim, sit, ride, dance, talk, wave, eat and sleep.
+- **Daily life:** thirty named residents, each with a home, a job, a personality and a schedule that follows the in-game clock:
+  - night: asleep indoors, or outside on a charpai on hot nights
+  - 6–7 am: jogging in the park, early chai
+  - morning: chai crowds at five popular stalls, each run by a resident chaiwala
+  - day: work and a lunch break at a food stall
+  - evening: park strolls and chai with friends
+  - 7:30–10 pm: the **garba festival** in the park, with string lights, a dhol player and residents dancing in a circle
+  - travellers walk to the city bus stop to catch the bus to the other city
+- **Conversations:** residents chat in speech bubbles in Hinglish (with English underneath) about chai, cricket, prices, the weather, traffic fines and travel plans. Press **G** to talk to anyone; they answer in character from their own life and plans, and have scripted answers ready when AI chat is not available.
+
+![Garba festival](docs/screenshots/garba-festival.jpg)
+
+### Traffic, police and the army
+- Left-hand traffic with signal-controlled junctions (green, amber, all-red), traffic police at booths, and fines (challans) for jumping a red light or speeding, paid from your wallet.
+- An army convoy patrols the highway to the Himgiri mountains.
+
+### Air
+- **Sagar Nagar Airport** and **Konkan Bandar Airport**, each with a terminal, jet bridges, an apron and stair trucks.
+- Bharat Air passenger jets and a Bharat Cargo freighter fly scheduled flights between the two airports, with taxiing, take-off, separate air corridors and landing. Buy a ticket at the terminal (₹2,499) and fly as a passenger.
+
+### Sea
+- A container port at Konkan Bandar: a quay with three working ship-to-shore cranes that unload a berthed container ship into a yard of more than 1,200 containers.
+- Cargo ships calling at the port and passing on the shipping lane, Konkan fishing boats, and two passenger ferries between the cities' ferry wharves (₹180).
+- The ocean has rolling swell, whitecaps, ship wakes, a calmer surf zone and rougher seas in storms.
+
+![Ferry wake](docs/screenshots/ferry-wake.jpg)
+
+### Rail and road
+- The **Konkan Coast Line**: a double-track railway from Sagar Nagar East to Konkan Bandar Central with a halt at Kheda Road, graded at no more than 2.6 % with cuttings and embankments.
+  - **Konkan Local**: 9-car suburban train, stops everywhere (₹20).
+  - **Bharat Bullet**: 8-car high-speed train, non-stop at up to 190 km/h (₹450).
+- Stations with buildings, covered platforms and bilingual name boards; passengers board and leave the trains.
+- The **NH 66 Coastal Highway** with link roads into both cities' street grids, road signs and street lamps. Intercity buses run from one city centre to the other via both station bus stands (₹35).
+- The older mountain line runs from Sagar Nagar Junction to Himgiri Road.
+
+![Bharat Bullet](docs/screenshots/bharat-bullet.jpg)
+
+### Nature and weather
+- Sixteen kilometres of terrain: snow peaks, sal forest, farmland, rivers, beaches and a reef, with animals, birds, dolphins, a whale and fish.
+- A full day and night cycle.
+- **Weather follows the real-world season** for today's date on the Konkan coast and changes every few in-game hours: monsoon rain and thunderstorms with lightning from June to September, mild post-monsoon days, cool winters with morning fog, and hot hazy summers with pre-monsoon storms in May. Temperatures follow the season too.
+
+### Music
+- Six original songs in Bollywood film styles are generated live by the game (tabla and dhol rhythms, a tanpura drone, harmonium chords, sitar and santoor plucks, a bansuri flute): *Sagar Nagar Nights*, *Bullet Train Bhangra*, *Garba Raat*, *Monsoon Dil*, *Konkan Express* and *Chai Pe Charcha*. Music is off by default; turn it on with **R** or the **Music** button.
+
+## Repository layout
+
+```
+index.html                 the whole game (HTML, CSS and JavaScript in one file)
+models/                    3D models exported from Blender (glTF as .json with embedded data)
+  char_*_b16.json          rigged characters: hero kid, townsman, townswoman
+  veh_*.json               cars, auto-rickshaw, bus, truck, motorbike, police, army
+  air_*.json               airliner, freighter, terminal
+  ship_*.json, port_*.json ferry, container ship, quay crane; boat_fishing.json, ferry_terminal.json
+  rail_*.json, bus_stand.json  trains, station, platform canopy, bus stand
+  apartment_*.json, chawl_c.json, office_tower.json, prop_*.json, traffic_signal.json, police_booth.json
+blender/
+  SagarNagar_City.blend    every game model in one Blender file (cities, vehicles, aircraft, ships, trains, characters)
+  SagarNagar_ApartmentA.blend, SM_SagarNagar_ApartmentA.*  the first building, with an FBX/GLB export for Unreal Engine
+  ApartmentA-README.md     notes on importing that building into Unreal Engine 5
+  Textures/                PBR textures for the buildings
+  scripts/                 Python scripts that build the textures and the apartment kit in Blender
+docs/
+  Bharat-Living-Simulation-Design-Document.(docx|pdf)  the design document
+  screenshots/             pictures from the game
+prototype/bharat-sim.html  the first simulation prototype
+```
+
+## How the assets are made
+
+1. Models are built in **Blender 4.5** from Python (meshes, materials, rigs, shape keys for facial expressions).
+2. They are exported as glTF binary (`.glb`), then converted to glTF JSON with the binary data embedded, so every asset is a single `.json` file that any static web host can serve.
+3. The game loads them with three.js `GLTFLoader`. Buildings and props use instancing with a level-of-detail switch to simple boxes in the distance; characters are cloned with `SkeletonUtils` and their bones are driven by procedural animation.
+
+When you change a character model, export it again and bump `CHAR_V` and the file names (`char_*_b<version>.json`) so browsers do not keep an old copy.
+
+## Technology
+
+- [three.js](https://threejs.org/) r160 (MIT licence), loaded from the jsDelivr CDN
+- Web Audio for the sound effects and the generated music
+- Blender 4.5 for every model
+
+## Known limits
+
+- The world is large and detailed; on low-end laptops and phones use **Graphics: Low**.
+- AI chat with residents works when the game runs as an artifact on claude.ai and the viewer allows it. Everywhere else (GitHub Pages, a local server) residents answer with their scripted lines.
+- There is no save system yet beyond the chosen hero and the music setting, which are kept in the browser.
