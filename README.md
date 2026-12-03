@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 19 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 20 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -49,6 +49,7 @@ The menu shows the build number under the buttons (for example "Build 19 · new 
 
 ### Cities and people
 - **Sagar Nagar**, a river city, and **Konkan Bandar**, a port town, with Blender-built apartment blocks, chawls and office towers, street props (chai carts, paan shops, hoardings, poles with wires, bus stops), parks and a temple.
+- **Ghibli-inspired character art:** every character is drawn in a hand-painted anime style, with soft two-tone cel shading, a warm rim light on skin, thin ink outlines, and big warm-brown anime eyes with sparkles. The Explorer Kid wears a storybook palette: red cap, round glasses, cream shirt, navy shorts, mustard scarf and an olive backpack.
 - **Choose your character** with the buttons on the menu: the *Explorer Kid* (red cap, round glasses, scarf and backpack), *Raj* or *Priya*. **New outfit** changes their clothes, and **V** switches character during play.
 - All characters are rigged in Blender with a 19-bone skeleton. They blink, smile, talk with moving mouths, raise their eyebrows, and their hair, braids, scarves and backpacks swing as they move. Animations include walk, run, idle breathing, jump, swim, sit, ride, dance, talk, wave, eat and sleep.
 - **Daily life:** thirty named residents, each with a home, a job, a personality and a schedule that follows the in-game clock:

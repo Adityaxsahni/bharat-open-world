@@ -165,6 +165,8 @@ window.addEventListener('unhandledrejection', e => { const s = document.getEleme
 </script>
 <script type="module">
 import * as THREE from 'three';
+// test aid: ?timerframes drives frames with timers so the game also runs in a hidden window
+if (/[?&]timerframes/.test(location.search)) window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 33);
 import { Sky } from 'three/addons/objects/Sky.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -174,7 +176,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '19', CHAR_V = '16';
+const BUILD = '20', CHAR_V = '16';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -415,9 +417,9 @@ function charLOD(dt){
   for (const r of CHARLIVE){ if (!r.parent){ CHARLIVE.delete(r); continue; } r.getWorldPosition(_lodP); list.push([_lodP.distanceTo(camera.position), r]); }
   list.sort((a, b) => a[0] - b[0]);
   list.forEach(([d, r], i) => {
-    const u = r.userData, me = r === player.obj, show = me || (i < PERF.budget && d < 140), shadow = me || (i < PERF.shadowN && d < 30);
+    const u = r.userData, me = r === player.obj, show = me || (i < PERF.budget && d < 140), shadow = me || (i < PERF.shadowN && d < 30), ink = me || d < 40;
     u.camD = d;
-    if (u.lodHidden !== !show || u.lodShadow !== shadow){ u.lodHidden = !show; u.lodShadow = shadow; r.traverse(m => { if (m.isMesh){ m.visible = show && (m.userData.baseVis ?? true); m.castShadow = shadow; } }); }
+    if (u.lodHidden !== !show || u.lodShadow !== shadow || u.lodInk !== ink){ u.lodHidden = !show; u.lodShadow = shadow; u.lodInk = ink; r.traverse(m => { if (m.isMesh){ if (m.userData.ink){ m.visible = show && ink; return; } m.visible = show && (m.userData.baseVis ?? true); m.castShadow = shadow; } }); }
   });
 }
 
@@ -1391,8 +1393,10 @@ async function loadCharacters(){
       for (const b of bones){ b.parent.updateMatrixWorld(true); b.parent.getWorldQuaternion(q); b.quaternion.copy(q.invert()); b.scale.set(1, 1, 1); b.position.copy(b.parent.worldToLocal(wp.get(b).clone())); b.updateMatrixWorld(true); }
       root.updateMatrixWorld(true);
       const done = new Set(); for (const m of skins){ if (!done.has(m.skeleton)){ m.skeleton.calculateInverses(); done.add(m.skeleton); } }
-      root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = ENV_I; } });
+      // painted look: characters cast shadows on the world but do not receive jagged shadow-map shading on themselves
+      root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = ENV_I; } });
       root.traverse(o => { if (o.isMesh) o.material = stylizeCharMat(o.material); });
+      addInk(root);
       const eyeMesh = []; root.traverse(o => { if (o.isMesh && o.material.name.startsWith('M_Eye')) eyeMesh.push(o); });
       const hb = bones.find(b => b.name === 'head'), hp = hb.getWorldPosition(V3()), eyes = [];
       for (const em of eyeMesh){
@@ -1410,32 +1414,65 @@ async function loadCharacters(){
   }
   const T = CHAR.tpl; T.char_nm = T.char_nm || T.char_hero || T.char_nf; T.char_nf = T.char_nf || T.char_nm; T.char_hero = T.char_hero || T.char_nm;
   CHAR.ready = !!T.char_nm;
-  $('#build').textContent = `Build ${BUILD} · ${CHAR.ready ? 'new characters' : 'classic characters'}`;
+  $('#build').textContent = `Build ${BUILD} · ${CHAR.ready ? 'Ghibli-style characters' : 'classic characters'}`;
   if (CHAR.err) setTimeout(() => toast('Some character models did not load', CHAR.err.join(' | ').slice(0, 140), 9000), 4000);
 }
 const charMats = new Map();
 const CLOTHY = /^M_(Top|Fore|Bottom|Jacket|Dupatta|Scarf|Pack|Cap|Sock|Shoe|Sandal)/;
+// Ghibli-style look for every character: two-tone cel shading with soft warm shadows, a warm rim light on skin,
+// flat anime eyes with big dark irises, and thin ink outlines (added in addInk). The hero gets a soft storybook palette.
+const toonGrad = v => { const d = new Uint8Array(v.length*4); v.forEach((x, i) => d.set([x, x, x, 255], i*4)); const t = new THREE.DataTexture(d, v.length, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; };
+// soft painted ramps: a gentle shadow band that blends instead of cutting across cloth creases
+const TOON_SKIN = toonGrad([200, 214, 246, 255]);
+const TOON_GRAD = toonGrad([188, 204, 238, 252]);
+const HERO_PAL = { M_Skin_H: 0xe9b38a, M_Fore_H: 0xe9b38a, M_Lip_H: 0xd98c7a, M_Hair_H: 0x2b1d15, M_Top_H: 0xf1e8d4, M_Bottom_H: 0x33476e, M_Cap_H: 0xcc3f33, M_Scarf_H: 0xe3a640, M_Pack_H: 0x8c9b58, M_Shoe_H: 0x8a5a38, M_Sole_H: 0xefe6d6, M_Sock: 0xf6f2ea };
+function animeEyeTex(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+  // the eye is mapped radially: the top of the strip is the centre of the eye, the bottom its edge
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#0b0605'); g.addColorStop(0.13, '#120a07');           // pupil
+  g.addColorStop(0.145, '#3b2316'); g.addColorStop(0.3, '#5a3520');        // iris, warm dark brown
+  g.addColorStop(0.39, '#8a5630'); g.addColorStop(0.425, '#24140c');       // lighter lower iris, dark limbal ring
+  g.addColorStop(0.44, '#fbf7f0'); g.addColorStop(1, '#efe6dc');           // white
+  x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; return t;
+}
+let EYE_TEX = null;
+function toonMat(n, color, extra){ const m = new THREE.MeshToonMaterial(Object.assign({ name: n, color, gradientMap: TOON_GRAD }, extra)); m.userData.toon = true; return m; }
 function stylizeCharMat(m){
-  const n = m.name;
-  if (n.startsWith('M_Skin') || n.startsWith('M_Lip')){
-    const p = new THREE.MeshPhysicalMaterial({ name: n, color: m.color, roughness: 0.55, vertexColors: m.vertexColors, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(1, 0.75, 0.65), envMapIntensity: ENV_I*0.8 });
+  const n = m.name, base = n.replace(/\.\d+$/, ''), col = HERO_PAL[base] !== undefined ? new THREE.Color(HERO_PAL[base]) : m.color.clone();
+  if (n.startsWith('M_Eye')){ EYE_TEX ||= animeEyeTex(); return new THREE.MeshBasicMaterial({ name: n, map: EYE_TEX, color: 0xffffff }); }
+  if (n.startsWith('M_Glasses')) return new THREE.MeshBasicMaterial({ name: n, color: 0x9a7650 });
+  if (n.startsWith('M_Mouth')) return new THREE.MeshBasicMaterial({ name: n, color: 0x6e2a24 });
+  if (n.startsWith('M_Print')) return new THREE.MeshBasicMaterial({ name: n, color: m.color, map: m.map || null });
+  if (n.startsWith('M_Skin') || n.startsWith('M_Lip') || n.startsWith('M_Fore')){
+    const p = toonMat(n, col, { vertexColors: m.vertexColors, gradientMap: TOON_SKIN });
     p.userData.obc = skinShader; p.onBeforeCompile = skinShader; p.customProgramCacheKey = () => 'charskin'; return p;
   }
-  if (n.startsWith('M_Hair')) return new THREE.MeshPhysicalMaterial({ name: n, color: m.color, roughness: 0.42, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(0.55, 0.42, 0.32), clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: ENV_I });
-  if (n.startsWith('M_Eye')){ const p = new THREE.MeshPhysicalMaterial({ name: n, map: m.map, color: 0xffffff, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffffff, emissiveMap: m.map, emissiveIntensity: 0.32, envMapIntensity: ENV_I*1.4 }); return p; }
-  if (CLOTHY.test(n)) return new THREE.MeshPhysicalMaterial({ name: n, color: m.color, roughness: Math.max(0.7, m.roughness), sheen: 0.8, sheenRoughness: 0.55, sheenColor: new THREE.Color(0.4, 0.4, 0.42), envMapIntensity: ENV_I*0.9 });
-  return m;
+  return toonMat(n, col, { map: m.map || null, vertexColors: false });
+}
+const INK_SKIP = /^M_(Eye|Mouth|Glasses|Print|Lip|Bindi|Sole)/;
+const INK_MAT = new THREE.MeshBasicMaterial({ color: 0x2b1b14, side: THREE.BackSide });
+INK_MAT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += normalize(objectNormal)*0.0055;'); };
+INK_MAT.customProgramCacheKey = () => 'charink';
+function addInk(root){
+  const list = []; root.traverse(m => { if (m.isSkinnedMesh && !INK_SKIP.test(m.material.name)) list.push(m); });
+  for (const m of list){
+    const k = new THREE.SkinnedMesh(m.geometry, INK_MAT); k.name = m.name + '_ink'; k.userData.ink = true;
+    k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale);
+    k.bind(m.skeleton, m.bindMatrix); k.castShadow = false; k.receiveShadow = false; k.frustumCulled = false; m.parent.add(k);
+  }
 }
 function skinShader(sh){
   sh.uniforms.uNight = U.night;
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { vec3 Vd = normalize(vViewPosition); float fr = pow(1.0 - clamp(dot(normalize(normal), Vd), 0.0, 1.0), 2.2);
-    totalEmissiveRadiance += diffuseColor.rgb*(0.14 + 0.38*fr)*vec3(1.0, 0.78, 0.7)*(1.0 - 0.85*uNight); }`);
+    totalEmissiveRadiance += diffuseColor.rgb*(0.1 + 0.3*fr)*vec3(1.0, 0.72, 0.62)*(1.0 - 0.85*uNight); }`);
 }
 function charMat(src, hex, rough){
   const k = src.name + ':' + hex + ':' + (rough ?? '');
-  if (!charMats.has(k)){ const m = src.clone(); m.color.setHex(hex); if (rough != null) m.roughness = Math.max(rough, m.roughness); if (src.userData.obc){ m.onBeforeCompile = src.userData.obc; m.customProgramCacheKey = () => 'charskin'; } charMats.set(k, m); }
+  if (!charMats.has(k)){ const m = src.clone(); m.color.setHex(hex); if (rough != null && m.roughness !== undefined) m.roughness = Math.max(rough, m.roughness); if (src.userData.obc){ m.onBeforeCompile = src.userData.obc; m.customProgramCacheKey = () => 'charskin'; } charMats.set(k, m); }
   return charMats.get(k);
 }
 const GLINT_GEO = new THREE.SphereGeometry(1, 8, 6), GLINT_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
@@ -1446,11 +1483,12 @@ function makeCharacter(o){
   const skin = o.skin ?? 0xa8714a, hair = o.hair ?? 0x15100e, top = o.top ?? 0xf0f0ea, bottom = o.bottom ?? 0x2b3a55, shoes = o.shoes ?? (fem ? 0x7a5230 : 0x2a2a2e);
   root.traverse(m => {
     if (!m.isMesh) return; const n = m.material.name;
+    if (m.userData.ink){ if (m.morphTargetDictionary){ m.morphTargetInfluences = m.morphTargetInfluences.slice(); morphs.push(m); } return; }
     if (m.morphTargetDictionary){ m.morphTargetInfluences = m.morphTargetInfluences.slice(); morphs.push(m); }
     if (o.hero && o.keepLook && !n.startsWith('M_Skin') && !n.startsWith('M_Lip')) return;
     if (n.startsWith('M_Cap')){ if (o.cap) m.material = charMat(m.material, o.cap); }
     else if (n.startsWith('M_Skin')) m.material = charMat(m.material, skin);
-    else if (n.startsWith('M_Lip')) m.material = charMat(m.material, shade(skin, 0.78, 1.12));
+    else if (n.startsWith('M_Lip')) m.material = charMat(m.material, shade(skin, 0.7, 1.28));
     else if (n.startsWith('M_Top')) m.material = charMat(m.material, top, o.topRough);
     else if (n.startsWith('M_Fore')) m.material = charMat(m.material, o.sleeve === 'long' ? top : skin);
     else if (n.startsWith('M_Bottom')) m.material = charMat(m.material, bottom);
@@ -4079,7 +4117,7 @@ async function makeHero(seed){
     const r = rng(seed);
     const first = !CHAR.rolled; CHAR.rolled = true; const HX = HEROES[HERO.i];
     if (HX.key !== 'kid'){ player.obj = HX.make(r, first); player.obj.scale.setScalar(1.1); }
-    else player.obj = first ? makeHuman({ hero: true, keepLook: true, skin: 0xc9967a }) : makeHuman({ hero: true, skin: pick([0xc9967a, 0xb07a5a, 0x96603f, 0xd6a886, 0x7d4f33], r), hair: pick([0x3a2414, 0x1a1210, 0x5a3a1e, 0x2a1d14], r), cap: pick([0x9c1010, 0x1d3f8a, 0x2c6b2c, 0xd8a21c, 0x222222], r), top: pick([0x0a0a0c, 0x1d3a5f, 0x6b1c1c, 0x2e2e2e], r), bottom: pick([0x1a1d1a, 0x2b3a55, 0x4a3b2a], r), shoes: pick([0x3a3218, 0x5a4530, 0x2a2a2a], r) });
+    else player.obj = first ? makeHuman({ hero: true, keepLook: true, skin: 0xdfa67f }) : makeHuman({ hero: true, skin: pick([0xc9967a, 0xb07a5a, 0x96603f, 0xd6a886, 0x7d4f33], r), hair: pick([0x3a2414, 0x1a1210, 0x5a3a1e, 0x2a1d14], r), cap: pick([0x9c1010, 0x1d3f8a, 0x2c6b2c, 0xd8a21c, 0x222222], r), top: pick([0x0a0a0c, 0x1d3a5f, 0x6b1c1c, 0x2e2e2e], r), bottom: pick([0x1a1d1a, 0x2b3a55, 0x4a3b2a], r), shoes: pick([0x3a3218, 0x5a4530, 0x2a2a2a], r) });
     player.obj.scale.setScalar(1.12);
     player.head = player.obj.userData.head;
   } else {
