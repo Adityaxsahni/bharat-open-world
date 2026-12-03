@@ -49,7 +49,7 @@ kbd{font-family:var(--display);font-weight:700;background:var(--fg);color:var(--
 #chat form{display:flex;gap:6px}#chat input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit}
 #chat button{padding:6px 10px;border-radius:8px;border:0;background:#f5a623;color:#1a1206;font-weight:700;cursor:pointer}#chat button.ghost{background:rgba(255,255,255,.14);color:inherit}
 #chat .quick{display:flex;flex-wrap:wrap;gap:6px}
-.herosel{display:inline-flex;align-items:center;gap:6px}.herosel span{min-width:96px;text-align:center;font-weight:700}.herosel button{padding:6px 10px}
+.herosel{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.hlab{font-weight:700;opacity:.8;margin-right:2px}.hchip{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:700;cursor:pointer}.hchip[aria-pressed=true]{background:#f5a623;color:#1a1206;border-color:#f5a623}
 .hudbtn{pointer-events:auto;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:inherit}.hudbtn[aria-pressed=true]{background:#f5a623;color:#1a1206}
 #flash{position:fixed;inset:0;background:#e8eeff;opacity:0;pointer-events:none;z-index:4}
 #radio{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 12px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
@@ -123,7 +123,7 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
     <dl><dt>Space / Shift</dt><dd>Climb · descend</dd><dt>W A S D</dt><dd>Fly</dd><dt>Q / E</dt><dd>Turn</dd></dl>
     <h3>Spawn</h3>
     <dl><dt>1 – 8 · K</dt><dd>Hatchback, sports, SUV, motorbike, bicycle, auto, bus, truck · sedan</dd><dt>9 · J</dt><dd>Speedboat · jet ski</dd><dt>0 · P</dt><dd>Helicopter · plane</dd></dl>
-    <dl><dt>People</dt><dd>Residents follow their own day: sleep, morning jogs and chai, work, lunch, the evening garba in the park, trips by bus. Press G next to someone to chat (they answer in character). R turns the Bollywood-style radio on or off, B skips a song.</dd></dl>
+    <dl><dt>People</dt><dd>V switches your character. Residents follow their own day: sleep, morning jogs and chai, work, lunch, the evening garba in the park, trips by bus. Press G next to someone to chat (they answer in character). R turns the Bollywood-style radio on or off, B skips a song.</dd></dl>
     <dl><dt>Rail and bus</dt><dd>The Konkan Coast Line links Sagar Nagar East and Konkan Bandar Central: the Konkan Local (₹20, stops at Kheda Road) and the Bharat Bullet (₹450, non-stop). Intercity buses leave from the bus stands beside each station (₹35). Press F next to a waiting train or bus.</dd></dl>
     <dl><dt>Sea</dt><dd>Ferries sail between the ferry wharves of both cities (₹180, press F at the terminal). Watch the cranes unload ships at Konkan Bandar Port.</dd></dl>
     <dl><dt>Airports</dt><dd>Walk under a terminal canopy and press F to fly Bharat Air between Sagar Nagar and Konkan Bandar.</dd></dl>
@@ -140,7 +140,7 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
     <div id="status">Loading the engine…</div>
     <div class="row">
       <button id="play" disabled>Play</button>
-      <span class="herosel"><button id="heroPrev" class="ghost" aria-label="Previous hero">◀</button><span id="heroName">Explorer Kid</span><button id="heroNext" class="ghost" aria-label="Next hero">▶</button></span>
+      <span class="herosel" role="group" aria-label="Choose your character"><span class="hlab">Character</span><button class="hchip" data-h="0">Explorer Kid</button><button class="hchip" data-h="1">Raj</button><button class="hchip" data-h="2">Priya</button><span id="heroName" hidden></span></span>
       <button id="newface" class="ghost" disabled>New outfit</button>
       <label class="vh" for="quality">Graphics quality</label>
       <select id="quality"><option value="high">Graphics: High</option><option value="medium">Graphics: Medium</option><option value="low">Graphics: Low</option></select>
@@ -152,7 +152,7 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
       <dt>M</dt><dd>Map, with fast travel</dd>
       <dt>C · H</dt><dd>Selfie camera · all controls</dd>
     </dl>
-    <p class="fine">Pick your hero with ◀ ▶, and press New outfit for different clothes. <span id="build">Build 16</span></p>
+    <p class="fine">Pick a character above (V switches during play) and press New outfit for different clothes. <span id="build">Build 17</span></p>
   </div>
 </div>
 
@@ -172,7 +172,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '16', CHAR_V = '16';
+const BUILD = '17', CHAR_V = '16';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -344,11 +344,11 @@ const inAirfield = (x, z, m) => inPort(x, z, m) || inCoastLine(x, z, m) || inLin
 
 /* ================= renderer, scene, quality ================= */
 const QUAL = {
-  high:   { pr: Math.min(devicePixelRatio || 1, 1.5), shadow: 4096, grass: 1300, treeK: 1, smaa: true, bloom: true },
+  high:   { pr: Math.min(devicePixelRatio || 1, 1.25), shadow: 3072, grass: 1300, treeK: 1, smaa: true, bloom: true },
   medium: { pr: 1, shadow: 2048, grass: 650, treeK: 0.7, smaa: true, bloom: true },
   low:    { pr: 0.75, shadow: 1024, grass: 200, treeK: 0.45, smaa: false, bloom: false },
 };
-let qName = isTouch ? 'low' : 'high';
+let qName = isTouch ? 'low' : 'medium';
 try { const s = localStorage.getItem('bow-quality'); if (s && QUAL[s]) qName = s; } catch (e) {}
 const QS = QUAL[qName];
 $('#quality').value = qName;
@@ -373,9 +373,40 @@ composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.5, 0.88);
 if (QS.bloom) composer.addPass(bloom);
 composer.addPass(new OutputPass());
-if (QS.smaa) composer.addPass(new SMAAPass(256, 256));
+const smaaPass = QS.smaa ? new SMAAPass(256, 256) : null; if (smaaPass) composer.addPass(smaaPass);
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+
+// Performance governor: watches the real frame time and trades resolution and effects for a smooth frame rate.
+const PERF = { pr: QS.pr, min: 0.55, acc: 0, n: 0, t: 0, good: 0, level: 0, fps: 60, budget: { high: 16, medium: 12, low: 8 }[qName], shadowN: { high: 6, medium: 4, low: 2 }[qName] };
+function perfTick(realDt){
+  if (!GAME.started || realDt <= 0 || realDt > 0.5) return;
+  PERF.acc += realDt; PERF.n++; PERF.t += realDt;
+  if (PERF.t < 1.5) return;
+  const fps = PERF.n/PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.n = 0; PERF.t = 0;
+  if (fps < 42){
+    PERF.good = 0;
+    if (PERF.pr > PERF.min + 0.01){ PERF.pr = Math.max(PERF.min, PERF.pr - (fps < 28 ? 0.2 : 0.1)); renderer.setPixelRatio(PERF.pr); resize(); }
+    else if (PERF.level === 0){ PERF.level = 1; bloom.enabled = false; if (smaaPass) smaaPass.enabled = false; }
+    else if (PERF.level === 1){ PERF.level = 2; PERF.budget = Math.max(6, PERF.budget - 4); PERF.shadowN = 1; sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  } else if (fps > 57){
+    if (++PERF.good >= 3 && PERF.pr < QS.pr - 0.01){ PERF.good = 0; PERF.pr = Math.min(QS.pr, PERF.pr + 0.1); renderer.setPixelRatio(PERF.pr); resize(); }
+  }
+}
+// Character level of detail: only the nearest people are drawn and animated in full; only the very nearest cast shadows.
+const CHARLIVE = new Set(), _lodP = new THREE.Vector3();
+let lodT = 0;
+function charLOD(dt){
+  lodT -= dt; if (lodT > 0) return; lodT = 0.35;
+  const list = [];
+  for (const r of CHARLIVE){ if (!r.parent){ CHARLIVE.delete(r); continue; } r.getWorldPosition(_lodP); list.push([_lodP.distanceTo(camera.position), r]); }
+  list.sort((a, b) => a[0] - b[0]);
+  list.forEach(([d, r], i) => {
+    const u = r.userData, me = r === player.obj, show = me || (i < PERF.budget && d < 140), shadow = me || (i < PERF.shadowN && d < 30);
+    u.camD = d;
+    if (u.lodHidden !== !show || u.lodShadow !== shadow){ u.lodHidden = !show; u.lodShadow = shadow; r.traverse(m => { if (m.isMesh){ m.visible = show && (m.userData.baseVis ?? true); m.castShadow = shadow; } }); }
+  });
+}
 
 /* ================= procedural textures ================= */
 function tileNoise(N, seed, oct){
@@ -1275,6 +1306,8 @@ function makeCharacter(o){
     else if (n.startsWith('M_Bindi')) m.visible = o.bindi ?? Math.random() < 0.6;
   });
   J.hips.userData.restY = J.hips.position.y;
+  root.traverse(m => { if (m.isMesh) m.userData.baseVis = m.visible; });
+  CHARLIVE.add(root);
   const eye = new THREE.Object3D(); eye.position.set(0, 0.19, -0.02); J.head.add(eye);
   const glints = [];
   for (const e of T.eyes){
@@ -1356,7 +1389,7 @@ function animSecondary(h, mode, speed, dt, t){
 const _tmp2 = new THREE.Vector3();
 const POSE_KEYS = ['hipL', 'hipR', 'knL', 'knR', 'shL', 'shR', 'elL', 'elR', 'spine', 'neck', 'anL', 'anR'];
 function animHuman(h, mode, speed, dt, t){
-  const u = h.userData, J = u.J, T = {};
+  const u = h.userData; if (u.lodHidden) return; const J = u.J, T = {};
   for (const k of POSE_KEYS) T[k] = 0;
   let hipsY = 0.96, rate = 14;
   if (u.rig && mode === 'walk' && speed >= 4.5){
@@ -1434,7 +1467,7 @@ function animHuman(h, mode, speed, dt, t){
   const k = 1 - Math.exp(-rate*dt);
   for (const key of POSE_KEYS){ const j = J[key]; if (!j) continue; j.rotation.x = lerp(j.rotation.x, T[key], k); }
   if (u.rig){
-    animFace(h, mode, dt, t); animSecondary(h, mode, speed, dt, t);
+    if ((u.camD ?? 0) < 22) animFace(h, mode, dt, t); if ((u.camD ?? 0) < 45) animSecondary(h, mode, speed, dt, t);
     if (u.look && mode !== 'dance' && mode !== 'swim'){
       const hp = h.position; let rel = Math.atan2(u.look.x - hp.x, u.look.z - hp.z) - h.rotation.y; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       if (Math.abs(rel) < 1.9){ T.headY = clamp(rel, -1.0, 1.0)*0.85; T.spineY = clamp(rel, -1, 1)*0.15; T.head = clamp((hp.y - u.look.y)*0.3, -0.25, 0.25); }
@@ -2189,7 +2222,7 @@ function updateTraffic(dt, px, pz){
 }
 function spawnWalker(px, pz){
   const g = nearestGrid(px, pz);
-  if (walkers.length >= (isTouch ? 6 : LIFE.ready ? 12 : 22) || Math.hypot(px - g.city.x, pz - g.city.z) > g.city.r + 200) return;
+  if (walkers.length >= (isTouch ? 4 : LIFE.ready ? 8 : 16) || Math.hypot(px - g.city.x, pz - g.city.z) > g.city.r + 200) return;
   const a = Math.random()*Math.PI*2, d = 30 + Math.random()*120, x = px + Math.cos(a)*d, z = pz + Math.sin(a)*d;
   const axis = Math.random() < 0.5 ? 'x' : 'z', dir = Math.random() < 0.5 ? 1 : -1, side = Math.random() < 0.5 ? -5.9 : 5.9;
   const wx = axis === 'z' ? roadLine(x, g.ox) + side : x, wz = axis === 'x' ? roadLine(z, g.oz) + side : z;
@@ -3074,9 +3107,9 @@ function buildCoastLine(){
       // bus stand beside the highway, north of the station
       if (RL.models.bus_stand){ const bs = RL.models.bus_stand.clone(true); bs.position.set(sx, clH(sx) + 0.05, railZ(sx) - 41); scene.add(bs); const bb = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), std({ map: boardTex('बस अड्डा', 'BUS STAND'), roughness: 0.6, side: THREE.DoubleSide })); bb.position.set(sx, clH(sx) + 5.6, railZ(sx) - 38.6); scene.add(bb); st.busZ = railZ(sx) - 38; }
       // people waiting on the platforms and at the bus stand
-      for (let k = 0; k < 12; k++){
+      for (let k = 0; k < (isTouch ? 5 : 8); k++){
         const fem = Math.random() < 0.45, h = makeHuman(fem ? { skin: pick(SKINS), top: pick(CLOTH), bottom: pick(CLOTH), sari: true } : { skin: pick(SKINS), top: pick(CLOTH), bottom: pick([0x2b2f36, 0x3e4a5c, 0xe0d4b8]) });
-        const bus = k >= 9, side = k % 2 ? 1 : -1;
+        const bus = k >= (isTouch ? 4 : 6), side = k % 2 ? 1 : -1;
         h.position.set(sx + (Math.random() - 0.5)*(bus ? 26 : 150), bus ? clH(sx) + 0.3 : top, bus ? st.busZ - 1.5 - Math.random()*2 : zc + side*(6 + Math.random()*2.5)); h.rotation.y = bus ? 0 : (side > 0 ? Math.PI : 0) + (Math.random() - 0.5);
         if (CHAR.ready) h.scale.setScalar(1.05 + Math.random()*0.1);
         scene.add(h); RL.crowd.push({ h, act: pick(['idle', 'idle', 'talk', 'talk', 'eat', 'wave']), st });
@@ -3186,7 +3219,7 @@ function stepBus(B, dt, t){
 function stepRailPax(dt, t){
   for (const T of RL.trains){
     if (T.state !== 'stop' || Math.abs(sToX(T.s) - player.pos.x) > 320) continue;
-    T.paxT = (T.paxT || 0) - dt; if (T.paxT > 0 || RL.pax.length > 16) continue; T.paxT = 0.9;
+    T.paxT = (T.paxT || 0) - dt; if (T.paxT > 0 || RL.pax.length > 8) continue; T.paxT = 1.4;
     const st = STNS.reduce((a, b) => Math.abs(b.x() - sToX(T.s)) < Math.abs(a.x() - sToX(T.s)) ? b : a), side = T.off > 0 ? 1 : -1;
     const car = pick(T.cars), doorX = car.x + (T.kind === 'local' ? pick([-6, 0, 6]) : pick([-11, 11])), dz = railZ(doorX) + T.off + side*1.95;
     const plat = [doorX + (Math.random() - 0.5)*14, railZ(doorX) + side*(6.5 + Math.random()*2.5)];
@@ -3417,7 +3450,7 @@ function updateLife(dt, t){
       A.pos.x = P.x + Math.cos(a)*6.5; A.pos.z = P.z + Math.sin(a)*6.5; A.yaw = a + Math.PI;
     }
     const hidden = !A.sch || A.sch.kind === 'away' || ((A.sch.kind === 'home' || A.sch.kind === 'work' && !A.shopkeeper) && !A.route.length && A.spot && A.spot.inside);
-    const want = !far && !hidden && vis < (isTouch ? 8 : 18);
+    const want = !far && !hidden && vis < (isTouch ? 6 : 12);
     if (want && !A.obj){ A.obj = makeHuman(A.look); if (CHAR.ready) A.obj.scale.setScalar(1.04 + (A.age > 55 ? -0.04 : 0.04)); scene.add(A.obj); A.obj.userData.agent = A; }
     else if (!want && A.obj){ scene.remove(A.obj); A.obj = null; }
     if (!A.obj) continue;
@@ -3652,6 +3685,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') interact();
   else if (e.code === 'KeyG'){ const A = player.mode === 'foot' && nearestAgent(); if (A) openChat(A); else toast('Nobody close enough to chat', 'Walk up to someone and press G.', 1600); }
   else if (e.code === 'KeyR') toggleRadio();
+  else if (e.code === 'KeyV' && player.mode === 'foot') switchHero(1);
   else if (e.code === 'KeyB'){ if (MUSIC.on) setTrack(MUSIC.idx + 1); }
   else if (e.code === 'KeyC'){ cam.mode = cam.mode === 'third' ? 'first' : cam.mode === 'first' ? 'selfie' : 'third'; toast({ third: 'Camera: behind', first: 'Camera: first person', selfie: 'Camera: selfie' }[cam.mode], null, 1000); }
   else if (e.code === 'KeyM'){ const m = $('#map'); m.hidden = !m.hidden; if (!m.hidden){ drawBigMap(); document.exitPointerLock?.(); } }
@@ -3833,6 +3867,7 @@ function frame(now){
       updateAudio(t);
     }
   }
+  charLOD(dt); perfTick(PERF.lastNow ? (performance.now() - PERF.lastNow)/1000 : 0); PERF.lastNow = performance.now();
   composer.render(dt);
   requestAnimationFrame(frame);
 }
@@ -3865,7 +3900,9 @@ const HEROES = [
 ];
 const HERO = { i: 0 };
 try { HERO.i = clamp(parseInt(localStorage.getItem('bow_hero') || '0', 10) || 0, 0, HEROES.length - 1); } catch (e) {}
-async function switchHero(d){ HERO.i = (HERO.i + d + HEROES.length) % HEROES.length; try { localStorage.setItem('bow_hero', String(HERO.i)); } catch (e) {} $('#heroName').textContent = HEROES[HERO.i].name; CHAR.rolled = false; await makeHero(Math.floor(Math.random()*1e9)); }
+function markHero(){ for (const b of document.querySelectorAll('.hchip')) b.setAttribute('aria-pressed', String(+b.dataset.h === HERO.i)); }
+async function pickHero(i){ if (i === HERO.i && player.obj) return; await switchHero(i - HERO.i); }
+async function switchHero(d){ HERO.i = (HERO.i + d + HEROES.length) % HEROES.length; markHero(); if (GAME.started) toast(`Playing as ${HEROES[HERO.i].name}`, 'Press V to switch character.', 1600); try { localStorage.setItem('bow_hero', String(HERO.i)); } catch (e) {} $('#heroName').textContent = HEROES[HERO.i].name; CHAR.rolled = false; await makeHero(Math.floor(Math.random()*1e9)); }
 async function makeHero(seed){
   const old = player.obj; let hero = null;
   if (CHAR.ready){
@@ -3931,8 +3968,7 @@ async function boot(data){
   window.claude?.hot?.snapshot?.(() => ({ p: [player.pos.x, player.pos.y, player.pos.z], t: W.time, w: W.weather }));
 }
 $('#heroName').textContent = HEROES[HERO.i].name;
-$('#heroPrev').addEventListener('click', () => switchHero(-1));
-$('#heroNext').addEventListener('click', () => switchHero(1));
+markHero(); for (const b of document.querySelectorAll('.hchip')) b.addEventListener('click', () => pickHero(+b.dataset.h));
 $('#newface').addEventListener('click', async () => { const b = $('#newface'); b.disabled = true; await makeHero(Math.floor(Math.random()*1e9)); b.disabled = false; });
 $('#play').addEventListener('click', () => {
   $('#title').hidden = true; $('#hud').hidden = false; GAME.started = true; cam.yaw = player.yaw + Math.PI*0 ; cam.yaw = player.yaw; cam.pitch = 0.2;

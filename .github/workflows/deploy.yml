@@ -1,0 +1,44 @@
+name: Deploy to GitHub Pages
+
+# Publishes the playable game (index.html, models and screenshots) to GitHub Pages after CI passes on main.
+# GitHub Pages needs the repository to be public, or a paid plan for private repositories.
+# Enable it once under Settings > Pages > Build and deployment > Source: "GitHub Actions".
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/docs
+          cp index.html _site/
+          cp -r models _site/
+          cp -r docs/screenshots _site/docs/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

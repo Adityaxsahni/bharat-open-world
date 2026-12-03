@@ -1,5 +1,7 @@
 # Bharat Open World
 
+[![CI](https://github.com/Adityaxsahni/bharat-open-world/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityaxsahni/bharat-open-world/actions/workflows/ci.yml)
+
 An open-world game set on India's Konkan coast, running in the browser. Two cities, a container port, airports, a coastal railway with a bullet train, ferries, buses, traffic with police and signals, the sea, the mountains, and thirty residents who live out a full day: they sleep, jog, drink chai, go to work, chat, dance at the evening garba and take trips to the other city.
 
 Everything you see was modelled in Blender and runs in real time with [three.js](https://threejs.org/).
@@ -19,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the hero buttons (for example "Build 16 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 17 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -31,6 +33,7 @@ The menu shows the build number under the hero buttons (for example "Build 16 ·
 | Q | Dive underwater |
 | F | Get in or out of a vehicle; buy a ticket for a flight, ferry, train or bus; get off at a stop |
 | G | Chat with the resident next to you |
+| V | Switch character (Explorer Kid, Raj, Priya) |
 | R | Music on or off (or use the **Music** button on the screen) |
 | B | Next song |
 | 1–0, K, J, P | Call a car, motorbike, cycle, auto-rickshaw, bus, truck, speedboat, jet ski, helicopter or plane |
@@ -44,7 +47,7 @@ The menu shows the build number under the hero buttons (for example "Build 16 ·
 
 ### Cities and people
 - **Sagar Nagar**, a river city, and **Konkan Bandar**, a port town, with Blender-built apartment blocks, chawls and office towers, street props (chai carts, paan shops, hoardings, poles with wires, bus stops), parks and a temple.
-- **Choose your hero** on the menu: the *Explorer Kid* (red cap, round glasses, scarf and backpack), *Raj* or *Priya*. **New outfit** changes their clothes.
+- **Choose your character** with the buttons on the menu: the *Explorer Kid* (red cap, round glasses, scarf and backpack), *Raj* or *Priya*. **New outfit** changes their clothes, and **V** switches character during play.
 - All characters are rigged in Blender with a 19-bone skeleton. They blink, smile, talk with moving mouths, raise their eyebrows, and their hair, braids, scarves and backpacks swing as they move. Animations include walk, run, idle breathing, jump, swim, sit, ride, dance, talk, wave, eat and sleep.
 - **Daily life:** thirty named residents, each with a home, a job, a personality and a schedule that follows the in-game clock:
   - night: asleep indoors, or outside on a charpai on hot nights
@@ -91,10 +94,23 @@ The menu shows the build number under the hero buttons (for example "Build 16 ·
 ### Music
 - Six original songs in Bollywood film styles are generated live by the game (tabla and dhol rhythms, a tanpura drone, harmonium chords, sitar and santoor plucks, a bansuri flute): *Sagar Nagar Nights*, *Bullet Train Bhangra*, *Garba Raat*, *Monsoon Dil*, *Konkan Express* and *Chai Pe Charcha*. Music is off by default; turn it on with **R** or the **Music** button.
 
+## Performance
+
+- The game starts on **Graphics: Medium** (Low on phones). High raises resolution and shadow detail.
+- An automatic governor watches the frame rate. Below about 42 fps it lowers the rendering resolution step by step, then switches off bloom and anti-aliasing, then reduces shadow detail and the number of detailed people. When the frame rate recovers it raises the resolution again.
+- People use level of detail: only the nearest are drawn and animated in full, faces animate only up close, and only the closest few cast shadows. In a busy street this cuts draw calls and triangles by more than half.
+
+## CI/CD
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push and pull request: it checks that the game's JavaScript parses, that every model the game loads exists, that every model is valid glTF 2.0 with an intact embedded buffer, and that no file is near GitHub's size limit. Run the same checks locally with `node scripts/check-game.mjs`.
+- **CD** (`.github/workflows/deploy.yml`) publishes the playable game to GitHub Pages after CI passes on `main`. Pages needs a public repository (or a paid plan for private ones): enable it once under *Settings → Pages → Source: GitHub Actions*. While the repository is private the deploy job is skipped.
+
 ## Repository layout
 
 ```
 index.html                 the whole game (HTML, CSS and JavaScript in one file)
+.github/workflows/          CI checks and the GitHub Pages deployment
+scripts/check-game.mjs     the checks CI runs
 models/                    3D models exported from Blender (glTF as .json with embedded data)
   char_*_b16.json          rigged characters: hero kid, townsman, townswoman
   veh_*.json               cars, auto-rickshaw, bus, truck, motorbike, police, army
