@@ -174,7 +174,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '18', CHAR_V = '16';
+const BUILD = '19', CHAR_V = '16';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -381,19 +381,30 @@ addEventListener('resize', resize); resize();
 
 // Performance governor: watches the real frame time and trades resolution and effects for a smooth frame rate.
 const PERF = { pr: QS.pr, min: Math.min(QS.pr, 0.85), acc: 0, n: 0, t: 0, good: 0, level: 0, fps: 60, budget: { high: 16, medium: 12, low: 8 }[qName], shadowN: { high: 6, medium: 4, low: 2 }[qName] };
+function setShadowSize(n){ if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
+// Governor: waits out the first seconds of play (shaders compiling, the world streaming in) and ignores single stutters,
+// steps quality down only on a sustained low frame rate, and steps it back up again when there is headroom.
+PERF.base = { budget: PERF.budget, shadowN: PERF.shadowN }; PERF.warm = 0; PERF.hitch = false; PERF.bad = 0;
 function perfTick(realDt){
-  if (!GAME.started || realDt <= 0 || realDt > 0.5) return;
+  if (!GAME.started || realDt <= 0) return;
+  PERF.warm += realDt; if (PERF.warm < 8) return;
+  if (realDt > 0.25){ PERF.hitch = true; return; }
   PERF.acc += realDt; PERF.n++; PERF.t += realDt;
-  if (PERF.t < 1.5) return;
-  const fps = PERF.n/PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.n = 0; PERF.t = 0;
-  if (fps < 42){
+  if (PERF.t < 2) return;
+  const fps = PERF.n/PERF.acc, hitch = PERF.hitch; PERF.fps = fps; PERF.acc = 0; PERF.n = 0; PERF.t = 0; PERF.hitch = false;
+  if (fps < 38 && !hitch){
     PERF.good = 0;
+    if (++PERF.bad < 2) return; PERF.bad = 0;
     if (PERF.level === 0){ PERF.level = 1; bloom.enabled = false; }
-    else if (PERF.level === 1){ PERF.level = 2; PERF.budget = Math.max(6, PERF.budget - 4); PERF.shadowN = 1; if (sun.shadow.mapSize.x > 2048){ sun.shadow.mapSize.set(2048, 2048); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } } }
+    else if (PERF.level === 1){ PERF.level = 2; PERF.budget = Math.max(6, PERF.base.budget - 4); PERF.shadowN = 1; if (QS.shadow > 2048) setShadowSize(2048); }
     else if (PERF.pr > PERF.min + 0.01){ PERF.pr = Math.max(PERF.min, PERF.pr - 0.05); renderer.setPixelRatio(PERF.pr); resize(); }
-  } else if (fps > 57){
-    if (++PERF.good >= 3 && PERF.pr < QS.pr - 0.01){ PERF.good = 0; PERF.pr = Math.min(QS.pr, PERF.pr + 0.1); renderer.setPixelRatio(PERF.pr); resize(); }
-  }
+  } else if (fps > 55){
+    PERF.bad = 0;
+    if (++PERF.good < 3) return; PERF.good = 0;
+    if (PERF.pr < QS.pr - 0.01){ PERF.pr = Math.min(QS.pr, PERF.pr + 0.05); renderer.setPixelRatio(PERF.pr); resize(); }
+    else if (PERF.level === 2){ PERF.level = 1; PERF.budget = PERF.base.budget; PERF.shadowN = PERF.base.shadowN; setShadowSize(QS.shadow); }
+    else if (PERF.level === 1 && QS.bloom){ PERF.level = 0; bloom.enabled = true; }
+  } else { PERF.bad = 0; PERF.good = 0; }
 }
 // Character level of detail: only the nearest people are drawn and animated in full; only the very nearest cast shadows.
 const CHARLIVE = new Set(), _lodP = new THREE.Vector3();
@@ -437,6 +448,41 @@ function mergeStatic(root, keep){
     }
     for (const k of kept) if (/_Wheel$/.test(k.name)) mergeStatic(k);
   } catch (e){ console.warn('mergeStatic skipped:', e); }
+  return root;
+}
+
+// Real windows: the body shell covers the modelled glass, so the cabin faces of the body above the beltline
+// (between the bonnet and the roof, inside the glass outline) become tinted, reflective glass.
+const VEH_GLASS = new THREE.MeshStandardMaterial({ name: 'M_VehGlass_Game', color: 0x16232b, roughness: 0.07, metalness: 0.15, envMapIntensity: 1.35 });
+function addWindows(root){
+  try {
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    let glass = null; const bodies = [];
+    root.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; if (/VehGlass/.test(o.material.name)) glass = o; else if (/^M_CarPaint/.test(o.material.name) && /_Body$/.test(o.name)) bodies.push(o); });
+    if (!glass) return root;
+    glass.material = VEH_GLASS;
+    glass.geometry.computeBoundingBox();
+    const gb = glass.geometry.boundingBox.clone().applyMatrix4(_mm.multiplyMatrices(inv, glass.matrixWorld));
+    const y0 = gb.min.y + 0.04, y1 = gb.max.y - 0.045, mx = 0.1, mz = 0.14;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), cen = new THREE.Vector3();
+    for (const body of bodies){
+      const src = body.geometry.index ? body.geometry.toNonIndexed() : body.geometry.clone();
+      const toRoot = new THREE.Matrix4().multiplyMatrices(inv, body.matrixWorld), P = src.attributes.position, keep = [], win = [];
+      for (let i = 0; i < P.count; i += 3){
+        a.fromBufferAttribute(P, i).applyMatrix4(toRoot); b.fromBufferAttribute(P, i + 1).applyMatrix4(toRoot); c.fromBufferAttribute(P, i + 2).applyMatrix4(toRoot);
+        cen.copy(a).add(b).add(c).multiplyScalar(1/3);
+        const n = e1.subVectors(b, a).cross(e2.subVectors(c, a)).normalize();
+        const isWin = cen.y > y0 && cen.y < y1 && Math.abs(n.y) < 0.8 && cen.x > gb.min.x - mx && cen.x < gb.max.x + mx && cen.z > gb.min.z - mz && cen.z < gb.max.z + mz;
+        (isWin ? win : keep).push(i);
+      }
+      if (!win.length) continue;
+      const pick = list => { const g = new THREE.BufferGeometry(); for (const k of Object.keys(src.attributes)){ const at = src.attributes[k], arr = new at.array.constructor(list.length*3*at.itemSize); list.forEach((i, j) => { for (let v = 0; v < 3; v++) for (let q = 0; q < at.itemSize; q++) arr[(j*3 + v)*at.itemSize + q] = at.array[(i + v)*at.itemSize + q]; }); g.setAttribute(k, new THREE.BufferAttribute(arr, at.itemSize, at.normalized)); } return g; };
+      body.geometry = pick(keep);
+      const wm = new THREE.Mesh(pick(win), VEH_GLASS); wm.name = body.name + '_Windows'; wm.castShadow = body.castShadow; wm.receiveShadow = true;
+      wm.position.copy(body.position); wm.quaternion.copy(body.quaternion); wm.scale.copy(body.scale); body.parent.add(wm);
+    }
+  } catch (e){ console.warn('addWindows skipped:', e); }
   return root;
 }
 
@@ -2099,7 +2145,7 @@ async function loadVehicleModels(){
         o.castShadow = true; o.receiveShadow = true; o.material.envMapIntensity = ENV_I*1.4;
         if (/HeadLamp/.test(o.material.name)) o.material = MAT.headL; else if (/TailLamp/.test(o.material.name)) o.material = MAT.tailL;
       });
-      VEHM[key] = mergeStatic(gltf.scene, /_Wheel$|_W_[FR]\d_[LRC]$/);
+      VEHM[key] = mergeStatic(addWindows(gltf.scene), /_Wheel$|_W_[FR]\d_[LRC]$/);
     } catch (e){ console.warn('Vehicle model did not load, keeping the simple one:', key, e); }
   }
 }
@@ -4095,6 +4141,7 @@ $('#heroName').textContent = HEROES[HERO.i].name;
 markHero(); for (const b of document.querySelectorAll('.hchip')) b.addEventListener('click', () => pickHero(+b.dataset.h));
 $('#newface').addEventListener('click', async () => { const b = $('#newface'); b.disabled = true; await makeHero(Math.floor(Math.random()*1e9)); b.disabled = false; });
 $('#play').addEventListener('click', () => {
+  try { renderer.compile(scene, camera); } catch (e) {}
   $('#title').hidden = true; $('#hud').hidden = false; GAME.started = true; cam.yaw = player.yaw + Math.PI*0 ; cam.yaw = player.yaw; cam.pitch = 0.2;
   if (isTouch) setupTouch(); else $('#help').hidden = false;
   startAudio(); canvas.focus();

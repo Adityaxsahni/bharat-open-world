@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 18 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 19 · new characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -64,6 +64,7 @@ The menu shows the build number under the buttons (for example "Build 18 · new 
 ![Garba festival](docs/screenshots/garba-festival.jpg)
 
 ### Traffic, police and the army
+- Cars, police cars and SUVs have real windows: tinted, reflective glass for the windscreen, the side windows and the rear window.
 - Left-hand traffic with signal-controlled junctions (green, amber, all-red), traffic police at booths, and fines (challans) for jumping a red light or speeding, paid from your wallet.
 - An army convoy patrols the highway to the Himgiri mountains.
 
@@ -99,7 +100,8 @@ The menu shows the build number under the buttons (for example "Build 18 · new 
 ## Performance
 
 - The game starts on **Graphics: Medium** (Low on phones). High raises resolution and shadow detail.
-- An automatic governor watches the frame rate. Below about 40 fps it first switches off bloom, then reduces shadow detail and the number of detailed people, and only then lowers the resolution, in small steps and never below 85 %, so the picture stays sharp. When the frame rate recovers it raises the resolution again.
+- Shaders are compiled when you press Play, so the first seconds of play do not stutter.
+- An automatic governor watches the frame rate. It waits out the first 8 seconds and ignores single stutters. On a sustained frame rate below about 38 fps it first switches off bloom, then reduces shadow detail and the number of detailed people, and only then lowers the resolution, in small steps and never below 85 %. When there is headroom again it restores the resolution, then shadows and people, then bloom.
 - **Level of detail everywhere:**
   - People: only the nearest are drawn and animated in full, faces animate only up close, only the closest few cast shadows.
   - Trees: full models (and their shadows) only in the area around the camera, cheap models further out.
@@ -112,7 +114,9 @@ The menu shows the build number under the buttons (for example "Build 18 · new 
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs on every push and pull request: it checks that the game's JavaScript parses, that every model the game loads exists, that every model is valid glTF 2.0 with an intact embedded buffer, and that no file is near GitHub's size limit. Run the same checks locally with `node scripts/check-game.mjs`.
-- **CD** (`.github/workflows/deploy.yml`) publishes the playable game to GitHub Pages after CI passes on `main`. Pages needs a public repository (or a paid plan for private ones): enable it once under *Settings → Pages → Source: GitHub Actions*. While the repository is private the deploy job is skipped.
+- **CD** (`.github/workflows/deploy.yml`) runs after CI passes on `main`:
+  - **package** builds the playable site and attaches it to the run as **bharat-open-world-site** (Actions → the Deploy run → Artifacts). Unzip it and serve it with any static web server.
+  - **pages** publishes the same site to GitHub Pages. Pages needs a public repository (or a paid plan for private ones): enable it once under *Settings → Pages → Source: GitHub Actions*. While the repository is private this job is skipped.
 
 ## Repository layout
 

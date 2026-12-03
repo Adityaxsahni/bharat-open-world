@@ -1,8 +1,11 @@
-name: Deploy to GitHub Pages
+name: Deploy
 
-# Publishes the playable game (index.html, models and screenshots) to GitHub Pages after CI passes on main.
-# GitHub Pages needs the repository to be public, or a paid plan for private repositories.
-# Enable it once under Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# Runs after CI passes on main.
+#  1. package: always builds the playable site (index.html, models, screenshots) and attaches it to the run
+#     as "bharat-open-world-site" (download it from the Actions run, unzip, serve with any static web server).
+#  2. pages: publishes the same site to GitHub Pages. Pages needs a public repository (or a paid plan for private
+#     ones); enable it once under Settings > Pages > Build and deployment > Source: "GitHub Actions".
+#     While the repository is private this job is skipped.
 
 on:
   workflow_run:
@@ -17,18 +20,17 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    if: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && !github.event.repository.private }}
+  package:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Assemble the site
         run: |
           mkdir -p _site/docs
@@ -36,9 +38,29 @@ jobs:
           cp -r models _site/
           cp -r docs/screenshots _site/docs/
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          BUILD=$(grep -oE "const BUILD = '[0-9]+'" index.html | grep -oE "[0-9]+")
+          echo "Build $BUILD from ${GITHUB_SHA::7}" > _site/VERSION.txt
+          cat _site/VERSION.txt
+      - name: Attach the playable build to this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: bharat-open-world-site
+          path: _site
+          retention-days: 30
+      - name: Prepare the Pages upload
+        if: ${{ !github.event.repository.private }}
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  pages:
+    needs: package
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deployment
         uses: actions/deploy-pages@v4
