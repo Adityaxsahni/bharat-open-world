@@ -175,8 +175,31 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// Model loader that works inside sandboxed pages (such as the claude.ai artifact viewer) that block fetching data: and
+// blob: URLs: the .json model is fetched as text, its embedded base64 buffer is decoded here and the model is rebuilt
+// as an in-memory binary glTF, so nothing is fetched from a data: URL; images load through plain <img> elements.
+class SafeGLTFLoader extends GLTFLoader {
+  constructor(manager){
+    super(manager);
+    this.register(parser => { if (!parser.textureLoader.isTextureLoader) { const tl = new THREE.TextureLoader(parser.options.manager); tl.setCrossOrigin('anonymous'); parser.textureLoader = tl; } return { name: 'SAFE_TEXTURES' }; });
+  }
+  async loadAsync(url){
+    const res = await fetch(url); if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
+    const json = await res.json(), b = json.buffers && json.buffers.length === 1 ? json.buffers[0] : null;
+    const m = b && /^data:[^,]*;base64,(.*)$/.exec(b.uri || '');
+    if (!m) return super.loadAsync(url);
+    const str = atob(m[1]), bin = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) bin[i] = str.charCodeAt(i);
+    delete b.uri; b.byteLength = Math.min(b.byteLength || bin.length, bin.length);
+    const enc = new TextEncoder().encode(JSON.stringify(json)), jl = (enc.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+    const glb = new ArrayBuffer(28 + jl + bl), dv = new DataView(glb), u8 = new Uint8Array(glb);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.byteLength, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); u8.set(enc, 20); u8.fill(0x20, 20 + enc.length, 20 + jl);
+    dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); u8.set(bin, 28 + jl);
+    return this.parseAsync(glb, '');
+  }
+}
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '20', CHAR_V = '16';
+const BUILD = '21', CHAR_V = '16';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -1052,7 +1075,7 @@ function camFrustum(){ camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.p
 // generous sphere so a building is drawn slightly before it enters the view (the list refreshes every 0.15 s)
 const inView = (m4, r, lift) => { _sph.center.setFromMatrixPosition(m4); _sph.center.y += lift; _sph.radius = r; return _frus.intersectsSphere(_sph); };
 async function loadCityModels(progress){
-  const loader = new GLTFLoader(), keys = Object.keys(MODEL_DIMS);
+  const loader = new SafeGLTFLoader(), keys = Object.keys(MODEL_DIMS);
   for (let k = 0; k < keys.length; k++){
     const key = keys[k];
     try {
@@ -1108,7 +1131,7 @@ function adTexture(a){
   return t;
 }
 async function loadProps(progress){
-  const loader = new GLTFLoader(), keys = Object.keys(PROP_CAP);
+  const loader = new SafeGLTFLoader(), keys = Object.keys(PROP_CAP);
   PROPS.adMats = ADS.map(a => { const t = adTexture(a); return std({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0 }); });
   for (let k = 0; k < keys.length; k++){
     const key = keys[k];
@@ -1381,7 +1404,7 @@ const cm = (hex, rough = 0.8) => { const k = hex + ':' + rough; if (!matCache.ha
 // axes after loading, so the same joint rotations that drove the old capsule people drive the skinned meshes.
 const CHAR = { tpl: {}, ready: false };
 async function loadCharacters(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   for (const k of ['char_hero', 'char_nm', 'char_nf']){
     try {
       const g = await loader.loadAsync('models/' + k + '_b' + CHAR_V + '.json'), root = g.scene;
@@ -2174,7 +2197,7 @@ const VDATA = {
 };
 const VEHM = {};
 async function loadVehicleModels(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   for (const key of Object.values(VMODEL)){
     try {
       const gltf = await loader.loadAsync('models/' + key + '.json');
@@ -2274,7 +2297,7 @@ function planSignals(){
   const all = new Float32Array(CG.trees.length + col.length); all.set(CG.trees); all.set(col, CG.trees.length); CG.trees = all;
 }
 async function loadTrafficModels(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   try {
     const g = await loader.loadAsync('models/traffic_signal.json'); g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); o.material.envMapIntensity = ENV_I; const im = new THREE.InstancedMesh(geo, o.material, SIG.poles.length); SIG.poles.forEach((p, i) => im.setMatrixAt(i, p.m4)); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); });
@@ -2879,7 +2902,7 @@ const termOf = A => ({ x: A.x + 250, z: A.z + 175 });
 const standOf = (A, gate) => { const T = termOf(A); return { x: T.x + (gate ? 37 : -33), z: A.z + 109 }; };
 function updateWallet(){ $('#wallet').textContent = `Wallet ₹${Math.round(player.money).toLocaleString('en-IN')}`; }
 async function loadAirports(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   for (const k of ['air_jet', 'air_cargo', 'air_terminal']){ try { const g = await loader.loadAsync('models/' + k + '.json'); g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; o.material.envMapIntensity = ENV_I*1.3; } }); FLY.models[k] = mergeStatic(g.scene); } catch (e){ console.warn('Airport model did not load:', k, e); } }
   for (const A of AIRS){
     const T = termOf(A);
@@ -3042,7 +3065,7 @@ function containerStack(cells, rnd){
   im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); return im;
 }
 function loadMarineModels(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   return Promise.all(['ship_cargo', 'ship_ferry', 'port_crane', 'boat_fishing', 'ferry_terminal'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); MAR.models[k] = k === 'port_crane' ? g.scene : mergeStatic(g.scene); }).catch(e => console.warn('Marine model did not load:', k, e))));
 }
 const concMat = () => std({ color: 0x9a968c, roughness: 0.92, map: detailTex });
@@ -3270,7 +3293,7 @@ const xToS = x => { const f = clamp((x - CL.xa)/2, 0, RL.cum.length - 1.001), i 
 function sToX(sv){ const c = RL.cum; let lo = 0, hi = c.length - 1; sv = clamp(sv, 0, RL.len); while (hi - lo > 1){ const m = (lo + hi) >> 1; if (c[m] <= sv) lo = m; else hi = m; } return CL.xa + 2*(lo + (sv - c[lo])/((c[hi] - c[lo]) || 1)); }
 function boardTex(hi, en){ return canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#f5c518'; x.fillRect(0, 0, w, h); x.strokeStyle = '#111'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#111'; x.textAlign = 'center'; x.font = "700 40px 'Noto Sans Devanagari', sans-serif"; x.fillText(hi, w/2, 54); x.font = "700 32px Rajdhani, Arial"; x.fillText(en, w/2, 100); }); }
 async function loadRail(){
-  const loader = new GLTFLoader();
+  const loader = new SafeGLTFLoader();
   await Promise.all(['rail_emu_cab', 'rail_emu_car', 'rail_hsr_nose', 'rail_hsr_car', 'rail_station', 'rail_canopy', 'bus_stand'].map(k => loader.loadAsync('models/' + k + '.json').then(g => { g.scene.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; if (o.material) o.material.envMapIntensity = ENV_I*1.2; } }); RL.models[k] = mergeStatic(g.scene); }).catch(e => console.warn('Rail model did not load:', k, e))));
   buildCum(); buildCoastLine(); buildLinks(); buildBusPath();
   RL.trains.push(makeRailTrain('local'), makeRailTrain('bullet'));

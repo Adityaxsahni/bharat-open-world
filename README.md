@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 20 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 21 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
