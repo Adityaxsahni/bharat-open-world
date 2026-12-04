@@ -64,7 +64,8 @@ kbd{font-family:var(--display);font-weight:700;background:var(--fg);color:var(--
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6;transition:opacity .8s;display:flex;align-items:center;justify-content:center;font:600 28px Rajdhani,Arial;color:#ffd66b;letter-spacing:.06em}#fade.on{opacity:1}
 #journal{position:fixed;inset:4vh 4vw;z-index:7;padding:20px 24px;overflow:auto}#journal h2{margin:0 0 8px;font:800 30px Rajdhani,Arial;color:#ffb21a}#journal h3{margin:14px 0 6px;font:700 16px Rajdhani,Arial;letter-spacing:.08em;text-transform:uppercase;color:#ffd66b}
 #journal .jcols{display:grid;grid-template-columns:1fr 1fr;gap:24px}#journal p{line-height:1.5;margin:0 0 8px}#journal ul{margin:0;padding-left:18px;line-height:1.45}#journal li.done b{color:#7ee081}#journal li.next b{color:#ffc83a}#journal li.locked{opacity:.55}#journal li small{display:block;opacity:.8}#journal li.open{color:#ffd66b}
-#jmap{width:100%;height:auto;border-radius:10px}#journal .jfoot{opacity:.7;font-size:13px;margin-top:12px}#jclose{position:absolute;top:10px;right:14px;font-size:28px;background:none;border:0;color:inherit;cursor:pointer}
+#jmap{width:100%;height:auto;border-radius:10px}#journal .jfoot{opacity:.7;font-size:13px;margin-top:12px}#jtravel{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}#jtravel .hudbtn{padding:10px 14px;font-size:15px}
+#jclose{position:absolute;top:10px;right:14px;font-size:28px;background:none;border:0;color:inherit;cursor:pointer}
 #navmap{position:fixed;inset:0;z-index:8;background:rgba(10,6,2,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}#navcv{max-width:92vw;max-height:74vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#navriddle{max-width:min(720px,90vw);text-align:center;font:600 20px/1.4 Georgia,serif;color:#f2e2b8;margin:0}#navriddle:empty{display:none}#navmap small{opacity:.7}
 @media (max-width:760px){ #journal .jcols{grid-template-columns:1fr} }
 .hudbtn{pointer-events:auto;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:inherit}.hudbtn[aria-pressed=true]{background:#f5a623;color:#1a1206}
@@ -155,7 +156,7 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
     <dl><dt>C</dt><dd>Camera: behind, first person, selfie</dd><dt>M</dt><dd>Map and fast travel</dd><dt>N · T</dt><dd>Weather · fast time</dd><dt>H</dt><dd>Hide this panel</dd></dl>
   </div>
 </div>
-<div id="journal" class="glass" hidden><button id="jclose" aria-label="Close">×</button><h2>The Navratna Map</h2><div class="jcols"><div><h3>The story</h3><div id="jarc"></div><h3>Prologue missions</h3><ul id="jmissions"></ul></div><div><canvas id="jmap" width="560" height="620"></canvas><h3>Chapters</h3><ul id="jchapters"></ul></div></div><p class="jfoot">E: story actions · O: open or close this journal</p></div>
+<div id="journal" class="glass" hidden><button id="jclose" aria-label="Close">×</button><h2>The Navratna Map</h2><div class="jcols"><div><h3>The story</h3><div id="jarc"></div><h3>Missions</h3><ul id="jmissions"></ul></div><div><canvas id="jmap" width="560" height="620"></canvas><h3>Chapters</h3><ul id="jchapters"></ul><div id="jtravel"></div></div></div><p class="jfoot">E: story actions · O: open or close this journal</p></div>
 <div id="navmap" hidden><canvas id="navcv" width="760" height="820"></canvas><p id="navriddle"></p><small>Click or press E to close</small></div>
 <div id="map" hidden><div class="frame"><canvas id="bigmap" width="1024" height="1024" aria-label="World map"></canvas><div class="cap">Click a place to fast travel · M to close</div></div></div>
 <div id="title">
@@ -223,7 +224,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '23', CHAR_V = '22';
+const BUILD = '24', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -373,6 +374,7 @@ function initRoadProfile(){
 }
 const roadH = z => { const f = clamp((z + 3500)/2, 0, RH.length - 1.001), i = Math.floor(f); return lerp(RH[i], RH[i + 1], f - i); };
 function H(x, z){
+  if (x > 30000) return agraH(x, z);
   let h = shapeCoast(x, z, hillsH(x, z, 5) + mountH(x, z, 6));
   for (const C of CITIES){ const dc = Math.hypot(x - C.x, z - C.z); if (dc < C.r + 400){ const cz = coastZ(x); const w = (1 - smoothstep(C.r, C.r + 400, dc))*smoothstep(cz - 40, cz - 170, z); h = lerp(h, C.h, w); } }
   for (const F of FLATS){ const ax = Math.max(0, Math.abs(x - F.x) - F.hx), az = Math.max(0, z < F.z0 ? F.z0 - z : z - F.z1), ad = Math.hypot(ax, az); if (ad < F.blend && !(z > PORT.qz && F.x === PORT.x)) h = lerp(F.h, h, smoothstep(0, F.blend, ad)); }
@@ -724,6 +726,7 @@ function terrainColor(x, z, h, ny, c){
   const slope = 1 - ny, n1 = noise2(x/120, z/120), n2 = noise2(x/27, z/27);
   if (h < -0.4){ c.copy(TC.seabed).lerp(TC.deep, smoothstep(-1.5, -32, h)); }
   else if (h < 2.4){ const nearSea = coastZ(x) - z < 600; c.copy(nearSea ? TC.sand : TC.mud).lerp(TC.grass, nearSea ? smoothstep(1.7, 2.4, h)*0.4 : smoothstep(0.6, 2.4, h)); }
+  else if (x > 30000) return agraColor(x, z, h, ny, c);
   else {
     c.copy(TC.grass).lerp(TC.grass2, n1*0.5 + 0.5).lerp(TC.dry, smoothstep(0.2, 0.6, noise2(x/2000 + 9, z/2000))*0.6);
     const f = smoothstep(0, 0.22, forestN(x, z))*(1 - smoothstep(850, 1050, h));
@@ -868,6 +871,7 @@ function vegetate(ch, cx, cz){
     if (slope > 0.45){ if (u < 0.04 && near) add('rock', x, h, z, 0.8 + r()*2.2); continue; }
     if (h > sl - 20){ if (u < 0.015 && near) add('rock', x, h, z, 1 + r()*2.5); continue; }
     if (Math.abs(x - HOME.x) < 36 && Math.abs(z - HOME.z) < 30) continue;
+    if (x > 30000 && (agraNoVeg(x, z) || r() < 0.6)) continue;
     const f = smoothstep(0, 0.22, forestN(x, z));
     const coast = coastZ(x) - z;
     if (coast < 450 && h < 30){ if (u < 0.09) add(near ? 'palm' : 'lowbroad', x, h, z, 0.85 + r()*0.4); else if (u < 0.13 && near) add('bush', x, h, z, 0.6 + r()*0.6); continue; }
@@ -909,7 +913,7 @@ function updateChunks(px, pz, budget){
   const R = Math.ceil(LOD[2].r/CH) + 1, pcx = Math.floor(px/CH), pcz = Math.floor(pz/CH), want = new Map();
   for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++){
     const cx = pcx + dx, cz = pcz + dz, d = Math.hypot((cx + 0.5)*CH - px, (cz + 0.5)*CH - pz);
-    if (d > LOD[2].r + CH*0.7 || Math.abs((cx + 0.5)*CH) > WORLD_HALF + 2000 || Math.abs((cz + 0.5)*CH) > WORLD_HALF + 2000) continue;
+    const wx = (cx + 0.5)*CH, rx = wx > 30000 ? wx - AG.x : wx; if (d > LOD[2].r + CH*0.7 || Math.abs(rx) > WORLD_HALF + 2000 || Math.abs((cz + 0.5)*CH) > WORLD_HALF + 2000) continue;
     const key = ckey(cx, cz), ex = chunks.get(key);
     let lod = d < LOD[0].r ? 0 : d < LOD[1].r ? 1 : 2;
     if (ex && Math.abs(ex.lod - lod) === 1){ const edge = LOD[Math.min(ex.lod, lod)].r; if (Math.abs(d - edge) < 90) lod = ex.lod; }
@@ -961,7 +965,7 @@ function buildGrassTile(im, tx, tz){
   const r = rng(hash2(tx*31 + 7, tz*17 + 11)*4294967296), n = im.count;
   for (let k = 0; k < n; k++){
     const x = (tx + r())*GRASS.T, z = (tz + r())*GRASS.T, h = heightAt(x, z);
-    let ok = h > 2.5 && h < snowLine(x, z) - 140 && !(nearCity(x, z, 50) && Math.abs(h - CITY.h) < 1) && !inCorridor(x, z, 30) && !inAirfield(x, z, 12) && !(Math.abs(x - HOME.x) < 16 && Math.abs(z - HOME.z) < 13);
+    let ok = h > 2.5 && h < snowLine(x, z) - 140 && !(nearCity(x, z, 50) && Math.abs(h - CITY.h) < 1) && !inCorridor(x, z, 30) && !inAirfield(x, z, 12) && !(Math.abs(x - HOME.x) < 16 && Math.abs(z - HOME.z) < 13) && !(x > 30000 && agraNoVeg(x, z));
     if (ok){ const h2 = heightAt(x + 1.5, z), h3 = heightAt(x, z + 1.5); ok = Math.abs(h2 - h) < 1.1 && Math.abs(h3 - h) < 1.1; }
     if (ok && forestN(x, z) > 0.12 && r() < 0.5) ok = false;
     const s = ok ? 0.55 + r()*0.75 : 0;
@@ -1275,7 +1279,7 @@ function buildCity(g){
     const core = dc < C.r*0.36, n = core ? 2 : 3, lot = (B - 6)/n;
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++){
       const ox = a - (n - 1)/2, oz = b - (n - 1)/2;
-      const type = core ? (r() < 0.65 ? 'office_tower' : 'apartment_b') : dc < C.r*0.69 ? pick(['apartment_a', 'apartment_b', 'apartment_d', 'apartment_a'], r) : pick(['chawl_c', 'apartment_a', 'chawl_c', 'apartment_d'], r);
+      const type = C.lowrise ? pick(['apartment_d', 'chawl_c', 'apartment_a', 'chawl_c', 'apartment_d'], r) : core ? (r() < 0.65 ? 'office_tower' : 'apartment_b') : dc < C.r*0.69 ? pick(['apartment_a', 'apartment_b', 'apartment_d', 'apartment_a'], r) : pick(['chawl_c', 'apartment_a', 'chawl_c', 'apartment_d'], r);
       if (!core && dc > C.r*0.69 && r() < 0.12) continue;
       // face the nearest street; the middle lot of a 3 x 3 block picks a side at random
       let fx = 0, fz = 0;
@@ -2872,6 +2876,7 @@ const PLACES = [
   { n: 'Van Vihar Forest', x: -2600, z: -600 }, { n: 'Arabian Sea', x: 0, z: 5400 }, { n: 'Saraswati River', x: riverX(0) + 300, z: 0 }, { n: 'Himgiri Road station', x: hwX(HW_Z1) + 30, z: HW_Z1 - 150 },
 ];
 function regionName(x, z, h){
+  if (x > 30000) return agraRegionName(x, z);
   if (Math.abs(x - HOME.x) < 22 && Math.abs(z - HOME.z) < 18) return 'Rao Niwas · Sagar Nagar';
   const dc = Math.hypot(x - CITY.x, z - CITY.z);
   if (h < -1.5){ if (z > coastZ(x)) return 'Arabian Sea'; if (z > RIVER_Z0 && Math.abs(x - riverX(z)) < 120) return 'Saraswati River'; return 'Lake'; }
@@ -2899,7 +2904,7 @@ function drawMini(){
   mctx.fillStyle = '#123'; mctx.fillRect(0, 0, S, S);
   mctx.translate(R, R); mctx.rotate(cam.yaw - Math.PI);
   const z = scale/k*0.62; mctx.scale(z, z);
-  mctx.imageSmoothingEnabled = true; mctx.drawImage(mapCanvas, -W2M(p.x), -W2M(p.z));
+  mctx.imageSmoothingEnabled = true; mctx.drawImage(MAPC, -W2M(p.x - MAPOX), -W2M(p.z));
   mctx.restore();
   if (STORY.ready) drawStoryMini(mctx, S, R, z);
   mctx.save(); mctx.translate(R, R);
@@ -2911,11 +2916,11 @@ function drawMini(){
 }
 function drawBigMap(){
   const c = $('#bigmap'), g = c.getContext('2d'), S = c.width;
-  g.drawImage(mapCanvas, 0, 0, S, S);
+  g.drawImage(MAPC, 0, 0, S, S);
   g.font = '700 22px Rajdhani, Arial'; g.textAlign = 'center';
-  for (const pl of PLACES){ const x = W2M(pl.x)/MAPN*S, y = W2M(pl.z)/MAPN*S; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(pl.n.toUpperCase(), x + 1, y + 1); g.fillStyle = '#fff'; g.fillText(pl.n.toUpperCase(), x, y); }
+  for (const pl of PLACES){ if ((pl.x > 30000) !== MAP_REGION.inAgra) continue; const x = W2M(pl.x - MAPOX)/MAPN*S, y = W2M(pl.z)/MAPN*S; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(pl.n.toUpperCase(), x + 1, y + 1); g.fillStyle = '#fff'; g.fillText(pl.n.toUpperCase(), x, y); }
   if (STORY.ready) drawStoryBig(g, S);
-  const px = W2M(player.pos.x)/MAPN*S, py = W2M(player.pos.z)/MAPN*S;
+  const px = W2M(player.pos.x - MAPOX)/MAPN*S, py = W2M(player.pos.z)/MAPN*S;
   g.fillStyle = '#ffb21a'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 9, 0, Math.PI*2); g.fill(); g.stroke();
 }
 function toast(title, sub, ms = 2200, quiet){ const el = document.createElement('div'); el.className = 'toast glass'; el.textContent = title; if (sub){ const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); } $('#toasts').appendChild(el); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); setTimeout(() => el.remove(), ms); }
@@ -3966,7 +3971,7 @@ addEventListener('pointermove', e => {
   cam.yaw -= dx*0.0024; cam.pitch = clamp(cam.pitch + dy*0.002, -1.1, 1.35); cam.lastMouse = performance.now();
 });
 canvas.addEventListener('wheel', e => { if (!GAME.started) return; const base = player.veh ? player.veh.camD : 5.2; cam.dist = clamp(cam.dist*(1 + Math.sign(e.deltaY)*0.12), 1.6, base*3.5); }, { passive: true });
-$('#bigmap').addEventListener('click', e => { const r = e.target.getBoundingClientRect(), u = (e.clientX - r.left)/r.width, v = (e.clientY - r.top)/r.height; $('#map').hidden = true; teleport(-WORLD_HALF + u*WORLD_HALF*2, -WORLD_HALF + v*WORLD_HALF*2); });
+$('#bigmap').addEventListener('click', e => { const r = e.target.getBoundingClientRect(), u = (e.clientX - r.left)/r.width, v = (e.clientY - r.top)/r.height; $('#map').hidden = true; teleport(MAPOX - WORLD_HALF + u*WORLD_HALF*2, -WORLD_HALF + v*WORLD_HALF*2); });
 function setupTouch(){
   const pad = document.createElement('div'); pad.id = 'pad'; pad.innerHTML = '<i></i>'; document.body.appendChild(pad);
   const knob = pad.firstChild;
@@ -4161,6 +4166,300 @@ function updateHUD(){
   else if (p.mode === 'train') pr = TRAIN.state === 'stop' ? `<kbd>F</kbd>Get off at ${TRAIN.s < 100 ? 'Sagar Nagar Jn' : 'Himgiri Road'}` : `<kbd>F</kbd>Jump off`;
   const pe = $('#prompt'); if (pr){ if (pe.innerHTML !== pr) pe.innerHTML = pr; pe.hidden = false; } else pe.hidden = true;
   drawMini();
+}
+
+/* ================= region: Agra (Braj plains on the Yamuna) =================
+   The region lives 60 km east of the Konkan map so every engine system (terrain chunks, trees, traffic, people,
+   weather, day and night) works there unchanged. Local coordinates: lx = x - AG.x, lz = z; north is -z. */
+const AG = { x: 60000, z: 0, h: 10 };
+const inAgra = x => x > 30000;
+const AGRA = { name: 'Agra', x: AG.x - 800, z: 1150, r: 850, h: 8, lowrise: true };
+const CG3 = { city: AGRA, ox: AGRA.x - 1000, oz: AGRA.z - 1000, size: 2000, P: 110, road: 14, N: 512, cell: 2000/512, mask: null, trees: null, lamps: [], parking: null };
+CITIES.push(AGRA); GRIDS.push(CG3);
+const TAJ = { lx: 2200, lz: -200, y0: 9 }; TAJ.x = AG.x + TAJ.lx; TAJ.z = TAJ.lz;
+const AFORT = { lx: -120, lz: -120, r: 255, h: 11 }; AFORT.x = AG.x + AFORT.lx; AFORT.z = AFORT.lz;
+const ACANTT = { lx: -1910, lz: 1477, h: 8 }; ACANTT.x = AG.x + ACANTT.lx; ACANTT.z = ACANTT.lz;
+const GUEST = { lx: 2130, lz: 335 }; GUEST.x = AG.x + GUEST.lx; GUEST.z = GUEST.lz;
+// the Yamuna, west to east, as a smooth curve in local coordinates
+const YAM = [[-9000, -4300], [-7600, -3600], [-5200, -2600], [-3200, -1500], [-1400, -760], [-300, -540], [800, -460], [1700, -380], [2200, -350], [2900, -260], [3800, 60], [5200, 600], [7600, 1000], [9000, 1150]];
+function yamunaZ(lx){
+  let i = 0; while (i < YAM.length - 2 && lx > YAM[i + 1][0]) i++;
+  const p0 = YAM[Math.max(0, i - 1)], p1 = YAM[i], p2 = YAM[i + 1], p3 = YAM[Math.min(YAM.length - 1, i + 2)], t = clamp((lx - p1[0])/(p2[0] - p1[0]), 0, 1), t2 = t*t, t3 = t2*t;
+  return 0.5*((2*p1[1]) + (-p0[1] + p2[1])*t + (2*p0[1] - 5*p1[1] + 4*p2[1] - p3[1])*t2 + (-p0[1] + 3*p1[1] - 3*p2[1] + p3[1])*t3);
+}
+const AROADS = [
+  { pts: [[2200, 300], [2200, 430], [1700, 570], [900, 900], [60, 1100]], h: 9 },          // Taj road (Fatehabad road)
+  { pts: [[-120, 170], [-120, 330], [-250, 520]], h: 10 },                                    // fort to the city
+  { pts: [[-1760, 1477], [-1560, 1477]], h: 8 },                                              // station approach
+  { pts: [[150, -40], [800, -110], [1500, -140], [2030, -120]], h: 9.5 },                    // Yamuna Kinara road, fort to the Taj
+  { pts: [[60, 1100], [-60, 1100]], h: 8 }
+];
+function segD(px, pz, ax, az, bx, bz){ const dx = bx - ax, dz = bz - az, t = clamp(((px - ax)*dx + (pz - az)*dz)/(dx*dx + dz*dz || 1), 0, 1); return Math.hypot(px - ax - dx*t, pz - az - dz*t); }
+function roadDist(lx, lz){ let best = 1e9, h = 9; for (const R of AROADS){ const P = R.pts; for (let i = 0; i < P.length - 1; i++){ const d = segD(lx, lz, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]); if (d < best){ best = d; h = R.h; } } } return [best, h]; }
+function agraH(x, z){
+  const lx = x - AG.x, lz = z - AG.z;
+  let h = AG.h + 1.6*fbm(lx/2200 + 3, lz/2200 - 7, 3) + 0.45*noise2(lx/300, lz/300);
+  // Aravalli foothills far to the south-west
+  h += 90*smoothstep(3500, 7500, -lx*0.8 + lz*0.6)*Math.max(0, ridged(lx/1600 + 2, lz/1600, 3) - 0.3);
+  // floodplain lowered towards the river
+  const yz = yamunaZ(lx), dzr = Math.abs(lz - yz), W = 42;
+  h = lerp(Math.min(h, 6.8), h, smoothstep(W + 40, W + 300, dzr));
+  // Agra city
+  const dc = Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z); if (dc < AGRA.r + 400) h = lerp(AGRA.h, h, smoothstep(AGRA.r, AGRA.r + 400, dc));
+  // the fort on its rise
+  const df = Math.hypot(lx - AFORT.lx, lz - AFORT.lz); if (df < AFORT.r + 110) h = lerp(AFORT.h, h, smoothstep(AFORT.r + 20, AFORT.r + 110, df));
+  // station pad
+  { const ax = Math.max(0, Math.abs(lx - ACANTT.lx) - 160), az = Math.max(0, Math.abs(lz - ACANTT.lz) - 70), ad = Math.hypot(ax, az); if (ad < 60) h = lerp(ACANTT.h, h, smoothstep(0, 60, ad)); }
+  // roads
+  { const [d, rh] = roadDist(lx, lz); if (d < 34) h = lerp(rh, h, smoothstep(7, 34, d)); }
+  // the river itself (not under the Taj's riverfront terrace)
+  const tajZone = Math.abs(lx - TAJ.lx) < 162 && lz > -284;
+  if (!tajZone && dzr < W + 70) h = lerp(-3.4, h, smoothstep(W - 8, W + 70, dzr));
+  // the Taj complex: flat on three sides, a sheer terrace wall to the river on the north
+  { const ax = Math.max(0, Math.abs(lx - TAJ.lx) - 160), az = Math.max(0, lz - 300); if (lz > -284 || Math.abs(lx - TAJ.lx) > 160){ const ad = Math.hypot(ax, az); if (lz > -284 && ad < 60) h = lerp(TAJ.y0, h, smoothstep(0, 60, ad)); } }
+  return h;
+}
+const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30); };
+function agraColor(x, z, h, ny, c){
+  const lx = x - AG.x, n1 = noise2(lx/140, z/140), n2 = noise2(lx/31, z/31);
+  // dusty Braj plains with mustard, wheat and fallow fields
+  c.copy(TC.dry).lerp(TC.grass, 0.3 + 0.2*n1);
+  const r = hash2(Math.floor(lx/80), Math.floor(z/60)), farm = 1 - smoothstep(4200, 6500, Math.hypot(lx, z - 400));
+  if (h > 7.5 && h < 18) c.lerp(r < 0.28 ? TC.f1 : r < 0.5 ? TC.f2 : r < 0.72 ? TC.f3 : TC.f4, 0.75*farm);
+  const dzr = Math.abs(z - yamunaZ(lx)); c.lerp(TC.sand, (1 - smoothstep(60, 170, dzr))*0.85);
+  c.lerp(TC.rock, smoothstep(0.25, 0.45, 1 - ny)*0.8);
+  if (CITIES.some(C => Math.hypot(x - C.x, z - C.z) < C.r + 30 && Math.abs(h - C.h) < 0.6)) c.copy(TC.city);
+  const k = 1 + n2*0.06; c.r *= k; c.g *= k; c.b *= k; return c;
+}
+function agraRegionName(x, z){
+  const lx = x - AG.x, lz = z;
+  if (Math.abs(lx - TAJ.lx) < 170 && lz > -290 && lz < 420) return 'Taj Mahal';
+  if (Math.hypot(lx - GUEST.lx, lz - GUEST.lz) < 120) return 'Taj Ganj';
+  if (Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 20) return 'Agra Fort';
+  if (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) return 'Agra Cantt station';
+  if (Math.abs(lz - yamunaZ(lx)) < 60) return 'Yamuna';
+  if (Math.hypot(lx - TAJ.lx, lz - (yamunaZ(TAJ.lx) - 200)) < 220) return 'Mehtab Bagh';
+  if (Math.hypot(x - AGRA.x, z - AGRA.z) < AGRA.r) return 'Agra';
+  return 'Braj countryside';
+}
+
+// ---------- materials and painted textures for Mughal architecture ----------
+const AGM = {};
+function archPath(g, cx, base, w, spring, apex){ g.beginPath(); g.moveTo(cx - w/2, base); g.lineTo(cx - w/2, spring); g.quadraticCurveTo(cx - w/2, apex + (spring - apex)*0.35, cx, apex); g.quadraticCurveTo(cx + w/2, apex + (spring - apex)*0.35, cx + w/2, spring); g.lineTo(cx + w/2, base); g.closePath(); }
+function inlayFlowers(g, x0, y0, x1, y1, n, cols){ for (let i = 0; i < n; i++){ const x = x0 + Math.random()*(x1 - x0), y = y0 + Math.random()*(y1 - y0); g.fillStyle = cols[i % cols.length]; for (let k = 0; k < 5; k++){ const a = k/5*Math.PI*2; g.beginPath(); g.ellipse(x + Math.cos(a)*3, y + Math.sin(a)*3, 2.6, 1.4, a, 0, 7); g.fill(); } } }
+function calligraphyBand(g, x, y, w, h){ g.fillStyle = '#efe9dd'; g.fillRect(x, y, w, h); g.strokeStyle = '#2a2622'; g.lineWidth = 1.4; const n = Math.max(4, Math.floor((w + h)/7)); for (let i = 0; i < n; i++){ const t = i/n; const px = w > h ? x + t*w : x + w/2, py = w > h ? y + h/2 : y + t*h; g.beginPath(); g.moveTo(px - 2, py + 2); g.quadraticCurveTo(px, py - 4, px + 3, py + 1); g.stroke(); } }
+function marbleCanvas(w, h, draw){ return canvasTex(w, h, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, W, Hh); gr.addColorStop(0, '#f7f3ec'); gr.addColorStop(1, '#ebe4d8'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh); g.strokeStyle = 'rgba(150,140,130,0.12)'; for (let i = 0; i < 14; i++){ g.beginPath(); g.moveTo(Math.random()*W, 0); g.bezierCurveTo(Math.random()*W, Hh*0.3, Math.random()*W, Hh*0.7, Math.random()*W, Hh); g.stroke(); } draw && draw(g, W, Hh); }); }
+function initAgraMats(){
+  if (AGM.marble) return;
+  AGM.marble = std({ map: marbleCanvas(256, 256), roughness: 0.32, emissive: 0x2a2826, emissiveIntensity: 0.25 });
+  AGM.white = std({ color: 0xf6f1e8, roughness: 0.35, emissive: 0x2a2826, emissiveIntensity: 0.25 });
+  // main face of the mausoleum: the great pishtaq with its iwan, flanked by two storeys of smaller arches
+  AGM.face = std({ roughness: 0.34, emissive: 0x2a2826, emissiveIntensity: 0.25, map: marbleCanvas(1024, 808, (g, W, Hh) => {
+    const pw = W*0.52, px = (W - pw)/2;
+    calligraphyBand(g, px, 18, pw, 26); calligraphyBand(g, px, 18, 26, Hh - 18); calligraphyBand(g, px + pw - 26, 18, 26, Hh - 18);
+    archPath(g, W/2, Hh, pw - 110, Hh*0.42, 90); const gr = g.createLinearGradient(0, 90, 0, Hh); gr.addColorStop(0, '#9b938a'); gr.addColorStop(0.5, '#cfc7bc'); gr.addColorStop(1, '#e6dfd4'); g.fillStyle = gr; g.fill(); g.strokeStyle = '#8c8378'; g.lineWidth = 4; g.stroke();
+    archPath(g, W/2, Hh, pw*0.36, Hh*0.66, Hh*0.42); g.fillStyle = '#5c544b'; g.fill(); g.strokeStyle = '#d9d0c2'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = 'rgba(240,235,225,.55)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++){ g.beginPath(); g.moveTo(W/2 - pw*0.16 + i*pw*0.04, Hh*0.66); g.lineTo(W/2 - pw*0.16 + i*pw*0.04, Hh); g.stroke(); }
+    inlayFlowers(g, px + 40, 60, px + pw*0.22, 150, 10, ['#b3423a', '#3f6b4a', '#c9a24a']); inlayFlowers(g, px + pw*0.78, 60, px + pw - 40, 150, 10, ['#b3423a', '#3f6b4a', '#c9a24a']);
+    for (const side of [0, 1]) for (const row of [0, 1]){ const cx = side ? (px + pw + (W - px - pw)/2) : px/2, top = row ? Hh*0.52 : 40, bh = Hh*0.44; g.fillStyle = '#efe9dd'; g.fillRect(cx - px*0.42, top, px*0.84, bh); archPath(g, cx, top + bh, px*0.6, top + bh*0.45, top + 18); g.fillStyle = '#a79f95'; g.fill(); archPath(g, cx, top + bh, px*0.32, top + bh*0.62, top + bh*0.4); g.fillStyle = '#625a51'; g.fill(); }
+    g.fillStyle = '#e8e1d5'; g.fillRect(0, Hh - 26, W, 26); g.fillStyle = '#d6cdbf'; for (let x = 0; x < W; x += 34) g.fillRect(x, Hh - 22, 18, 18);
+  }) });
+  AGM.chamfer = std({ roughness: 0.34, emissive: 0x2a2826, emissiveIntensity: 0.25, map: marbleCanvas(256, 600, (g, W, Hh) => { for (const row of [0, 1]){ const top = row ? Hh*0.52 : 30, bh = Hh*0.44; calligraphyBand(g, 14, top - 10, W - 28, 10); archPath(g, W/2, top + bh, W*0.7, top + bh*0.45, top + 16); g.fillStyle = '#a79f95'; g.fill(); archPath(g, W/2, top + bh, W*0.38, top + bh*0.62, top + bh*0.4); g.fillStyle = '#625a51'; g.fill(); } }) });
+  AGM.plinth = std({ roughness: 0.4, emissive: 0x2a2826, emissiveIntensity: 0.2, map: marbleCanvas(1024, 96, (g, W, Hh) => { for (let x = 0; x < W; x += 64){ archPath(g, x + 32, Hh - 8, 38, Hh*0.45, 14); g.fillStyle = '#cfc6b8'; g.fill(); g.strokeStyle = '#b5ab9c'; g.lineWidth = 2; g.stroke(); } g.fillStyle = '#ddd5c8'; g.fillRect(0, 0, W, 6); }) });
+  AGM.plinth.map.wrapS = THREE.RepeatWrapping; AGM.plinth.map.repeat.set(3, 1);
+  AGM.gold = std({ color: 0xc9a24a, roughness: 0.3, metalness: 0.85 });
+  AGM.sand = std({ color: 0x9e4a32, roughness: 0.85, map: detailTex });
+  AGM.sandFace = std({ roughness: 0.82, map: canvasTex(1024, 600, (g, W, Hh) => { g.fillStyle = '#9a4630'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#efe6d6'; g.lineWidth = 5; g.strokeRect(W*0.27, 20, W*0.46, Hh - 20); archPath(g, W/2, Hh, W*0.36, Hh*0.45, 70); g.fillStyle = '#6e2f20'; g.fill(); g.stroke(); calligraphyBand(g, W*0.27 + 8, 26, W*0.46 - 16, 18);
+    for (const s of [-1, 1]) for (const row of [0, 1]){ const cx = W/2 + s*W*0.37, top = row ? Hh*0.52 : 40, bh = Hh*0.42; g.strokeRect(cx - W*0.1, top, W*0.2, bh); archPath(g, cx, top + bh, W*0.14, top + bh*0.45, top + 14); g.fillStyle = '#6e2f20'; g.fill(); g.stroke(); }
+    inlayFlowers(g, W*0.3, 50, W*0.7, 110, 14, ['#f0e6d4', '#e6d7b8']); }) });
+  AGM.fortWall = std({ roughness: 0.88, map: canvasTex(256, 256, (g, W, Hh) => { g.fillStyle = '#8f3f2a'; g.fillRect(0, 0, W, Hh); for (let y = 0; y < Hh; y += 16){ g.fillStyle = y % 32 ? '#9a4630' : '#86392a'; g.fillRect(0, y, W, 15); for (let x = (y % 32) ? 0 : 20; x < W; x += 40){ g.fillStyle = 'rgba(60,20,10,.35)'; g.fillRect(x, y, 2, 15); } } g.fillStyle = '#2a120a'; for (const x of [60, 190]) g.fillRect(x, 120, 6, 18); }, true) });
+  AGM.fortWall.map.repeat.set(1, 1);
+  AGM.lawn = std({ color: 0x4f7d2e, roughness: 0.95, map: detailTex });
+  AGM.path = std({ color: 0xb45c3c, roughness: 0.8, map: detailTex });
+  AGM.water = std({ color: 0x2a4a5c, roughness: 0.03, metalness: 0.7, envMapIntensity: 1.8 });
+  AGM.cypress = std({ color: 0x24452b, roughness: 0.9 });
+  AGM.tile = std({ color: 0x2f6f8f, roughness: 0.4 });
+}
+const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+const ONION = (R, H) => lathe([[R*0.92, 0], [R*1.02, H*0.1], [R*1.13, H*0.28], [R*1.1, H*0.46], [R*0.86, H*0.64], [R*0.5, H*0.8], [R*0.16, H*0.93], [R*0.06, H], [0, H]], 32);
+function agMesh(parent, geo, mat, x, y, z, ry = 0, cast = true){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; }
+function chhatri(parent, x, y, z, R, Hp, mat, domeMat){
+  const n = 8; for (let i = 0; i < n; i++){ const a = i/n*Math.PI*2; agMesh(parent, new THREE.CylinderGeometry(R*0.08, R*0.09, Hp, 8), mat, x + Math.cos(a)*R*0.82, y + Hp/2, z + Math.sin(a)*R*0.82, 0, false); }
+  agMesh(parent, new THREE.CylinderGeometry(R*1.05, R*1.05, R*0.16, 8), mat, x, y + Hp + R*0.08, z, Math.PI/8);
+  agMesh(parent, ONION(R*0.95, R*1.5), domeMat || mat, x, y + Hp + R*0.16, z);
+  agMesh(parent, new THREE.ConeGeometry(R*0.08, R*0.7, 8), AGM.gold, x, y + Hp + R*1.95, z, 0, false);
+  agMesh(parent, new THREE.CylinderGeometry(R*1.0, R*0.9, R*0.2, 8), mat, x, y, z, Math.PI/8);
+}
+function guldasta(parent, x, y, z, h){ agMesh(parent, new THREE.CylinderGeometry(0.5, 0.6, h, 8), AGM.white, x, y + h/2, z, 0, false); agMesh(parent, ONION(0.75, 1.6), AGM.white, x, y + h, z, 0, false); }
+
+// ---------- the Taj Mahal ----------
+function buildTaj(){
+  initAgraMats();
+  const g = new THREE.Group(); g.name = 'TajMahal'; const X = TAJ.x, Z = TAJ.z, Y = TAJ.y0;
+  const solid = (x0, z0, x1, z1, top) => addBox(X + x0, Z + z0, X + x1, Z + z1, top, 'taj');
+  const B = (w, h, d, mat, x, y, z, cast = true) => agMesh(g, new THREE.BoxGeometry(w, h, d), mat, X + x, Y + y, Z + z, 0, cast);
+  // riverfront terrace (red sandstone, a step up) and its wall down to the Yamuna
+  B(320, 0.25, 140, AGM.path, 0, 0.125, -12); solid(-160, -82, 160, 58, Y + 0.25);
+  B(320, 12, 2, AGM.sand, 0, -5.8, -83);
+  const T = 0.25, PH = 6.7, PT = T + PH;          // plinth top
+  // marble plinth 95 m square with an arcade frieze, and the south staircase
+  B(95, PH, 95, [AGM.plinth, AGM.plinth, AGM.white, AGM.white, AGM.plinth, AGM.plinth], 0, T + PH/2, 0);
+  solid(-47.5, -47.5, 47.5, 47.5, Y + PT);
+  const steps = Math.ceil(PT/0.25);   // from the garden path, 0.25 m a step
+  for (let i = 0; i < steps; i++){ const top = (i + 1)*0.25, z1 = 47.5 + (steps - i)*0.46, z0 = 47.5; B(11, 0.25, z1 - z0, AGM.white, 0, top - 0.125, (z0 + z1)/2, false); solid(-5.5, z0, 5.5, z1, Y + top); }
+  for (const s of [-1, 1]) B(1, 1.1, steps*0.46 + 0.4, AGM.white, s*6, T + PH*0.5 + 0.2, 47.5 + steps*0.23, false);
+  // the mausoleum: a chamfered square, 57 m across and 30 m to the parapet
+  const HW = 28.5, CH_ = 9.5, WH = 30, sh = new THREE.Shape();
+  sh.moveTo(-HW + CH_, -HW); sh.lineTo(HW - CH_, -HW); sh.lineTo(HW, -HW + CH_); sh.lineTo(HW, HW - CH_); sh.lineTo(HW - CH_, HW); sh.lineTo(-HW + CH_, HW); sh.lineTo(-HW, HW - CH_); sh.lineTo(-HW, -HW + CH_); sh.closePath();
+  const core = new THREE.ExtrudeGeometry(sh, { depth: WH, bevelEnabled: false }); core.rotateX(-Math.PI/2);
+  agMesh(g, core, AGM.white, X, Y + PT, Z); solid(-HW, -HW + 3, HW, HW - 3, Y + PT + WH); solid(-HW + 3, -HW, HW - 3, HW, Y + PT + WH);
+  // painted façades: four great iwans and the chamfered bays
+  const faceW = 2*(HW - CH_), chW = CH_*Math.SQRT2;
+  for (let k = 0; k < 4; k++){ const a = k*Math.PI/2, nx = Math.sin(a), nz = Math.cos(a); const f = agMesh(g, new THREE.PlaneGeometry(faceW, WH), AGM.face, X + nx*(HW + 0.05), Y + PT + WH/2, Z + nz*(HW + 0.05), a, false); f.receiveShadow = true; }
+  for (let k = 0; k < 4; k++){ const a = Math.PI/4 + k*Math.PI/2, d = HW - CH_/2 + 0.02; agMesh(g, new THREE.PlaneGeometry(chW, WH), AGM.chamfer, X + Math.sin(a)*d*1.0, Y + PT + WH/2, Z + Math.cos(a)*d, a, false); }
+  // parapet, guldastas on the corners
+  const par = new THREE.ExtrudeGeometry(sh, { depth: 1.6, bevelEnabled: false }); par.rotateX(-Math.PI/2); agMesh(g, par, AGM.marble, X, Y + PT + WH, Z, 0, false);
+  for (const [cx, cz] of [[-HW + CH_, -HW], [HW - CH_, -HW], [HW, -HW + CH_], [HW, HW - CH_], [HW - CH_, HW], [-HW + CH_, HW], [-HW, HW - CH_], [-HW, -HW + CH_]]) guldasta(g, X + cx, Y + PT + WH - 4, Z + cz, 9);
+  // drum, the great onion dome and its gilded finial
+  const RT = Y + PT + WH + 1.6;
+  agMesh(g, new THREE.CylinderGeometry(10.6, 11, 7.5, 40), AGM.marble, X, RT + 3.75, Z);
+  agMesh(g, new THREE.CylinderGeometry(11.3, 11.3, 0.6, 40), AGM.white, X, RT + 7.6, Z, 0, false);
+  agMesh(g, ONION(11.2, 24), AGM.white, X, RT + 7.9, Z);
+  agMesh(g, lathe([[1.3, 0], [2.4, 0.8], [1.6, 1.6], [0.5, 2.2], [0.7, 3.6], [0.35, 4.6], [0.6, 5.4], [0.25, 6.8], [0.3, 8], [0, 9.5]], 16), AGM.gold, X, RT + 31.6, Z, 0, false);
+  // four chhatris on the roof
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) chhatri(g, X + sx*16.5, RT, Z + sz*16.5, 4, 6.5, AGM.white, AGM.white);
+  // four minarets, leaning a touch outward as built
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]){
+    const m = new THREE.Group(); m.position.set(X + sx*41.5, Y + PT, Z + sz*41.5); m.rotation.set(sz*0.02, 0, -sx*0.02); g.add(m);
+    const sh2 = (geo, mat, y) => { const o = new THREE.Mesh(geo, mat); o.position.y = y; o.castShadow = true; m.add(o); return o; };
+    sh2(new THREE.CylinderGeometry(3.6, 3.8, 1.4, 8), AGM.white, 0.7);
+    for (const [y0, y1, r0, r1] of [[1.4, 13, 3.0, 2.8], [13.8, 25, 2.75, 2.55], [25.8, 35, 2.5, 2.35]]){ sh2(new THREE.CylinderGeometry(r1, r0, y1 - y0, 20), AGM.marble, (y0 + y1)/2); sh2(new THREE.CylinderGeometry(r1 + 1.25, r1 + 0.6, 0.8, 20), AGM.white, y1 + 0.4); for (let i = 0; i < 12; i++){ const a = i/12*Math.PI*2; const p = sh2(new THREE.BoxGeometry(0.25, 0.9, 0.25), AGM.white, y1 + 1.25); p.position.x = Math.cos(a)*(r1 + 1.1); p.position.z = Math.sin(a)*(r1 + 1.1); } }
+    for (let i = 0; i < 8; i++){ const a = i/8*Math.PI*2; const p = sh2(new THREE.CylinderGeometry(0.18, 0.2, 3.2, 6), AGM.white, 37.3); p.position.x = Math.cos(a)*2.0; p.position.z = Math.sin(a)*2.0; }
+    sh2(new THREE.CylinderGeometry(2.5, 2.5, 0.4, 8), AGM.white, 39); const d = sh2(ONION(2.3, 3.6), AGM.white, 39.2); sh2(new THREE.ConeGeometry(0.15, 1.6, 8), AGM.gold, 43.4);
+    solid(sx*41.5 - 3.2, sz*41.5 - 3.2, sx*41.5 + 3.2, sz*41.5 + 3.2, Y + PT + 40);
+  }
+  // the mosque (west) and its mirror, the jawab (east): red sandstone with three white domes
+  for (const s of [-1, 1]){
+    const mx = s*118, mz = -8;
+    agMesh(g, new THREE.BoxGeometry(23, 14, 56), [AGM.sandFace, AGM.sandFace, AGM.sand, AGM.sand, AGM.sand, AGM.sand], X + mx, Y + T + 7, Z + mz, 0).rotation.y = s > 0 ? Math.PI : 0;
+    solid(mx - 11.5, mz - 28, mx + 11.5, mz + 28, Y + T + 14);
+    for (const dz of [-15, 0, 15]){ agMesh(g, new THREE.CylinderGeometry(dz ? 4.2 : 5.6, dz ? 4.4 : 5.8, 2.4, 24), AGM.sand, X + mx, Y + T + 15.2, Z + mz + dz, 0, false); agMesh(g, ONION(dz ? 4.2 : 5.6, dz ? 7 : 9.5), AGM.white, X + mx, Y + T + 16.4, Z + mz + dz); }
+    for (const dz of [-27, 27]) chhatri(g, X + mx - s*9, Y + T + 14, Z + mz + dz, 2.2, 3.2, AGM.sand, AGM.white);
+  }
+  // the char bagh: lawns, a raised marble tank, the long reflecting channel, fountains and cypress avenues
+  const GZ0 = 60, GZ1 = 360, GW = 150;
+  for (const sx of [-1, 1]) for (const [z0, z1] of [[GZ0, 202], [218, GZ1]]){ const w = GW - 10, d = z1 - z0; agMesh(g, new THREE.PlaneGeometry(w, d), AGM.lawn, X + sx*(5 + w/2 + 0.5), Y + 0.06, Z + (z0 + z1)/2, 0, false).rotation.x = -Math.PI/2; }
+  agMesh(g, new THREE.PlaneGeometry(14, GZ1 - GZ0), AGM.path, X, Y + 0.08, Z + (GZ0 + GZ1)/2, 0, false).rotation.x = -Math.PI/2;
+  agMesh(g, new THREE.PlaneGeometry(2*GW, 16), AGM.path, X, Y + 0.08, Z + 210, 0, false).rotation.x = -Math.PI/2;
+  const ch = agMesh(g, new THREE.PlaneGeometry(5.5, GZ1 - GZ0 - 30), AGM.water, X, Y + 0.12, Z + (GZ0 + GZ1)/2, 0, false); ch.rotation.x = -Math.PI/2;
+  for (const s of [-1, 1]) B(0.6, 0.3, GZ1 - GZ0 - 30, AGM.white, s*3.05, 0.15, (GZ0 + GZ1)/2, false);
+  B(18, 1.2, 18, AGM.white, 0, 0.6, 210); agMesh(g, new THREE.PlaneGeometry(16, 16), AGM.water, X, Y + 1.25, Z + 210, 0, false).rotation.x = -Math.PI/2; solid(-9, 201, 9, 219, Y + 1.2);
+  const jetG = new THREE.ConeGeometry(0.12, 1.4, 6), jetM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  for (let z = GZ0 + 20; z < GZ1 - 15; z += 7) if (Math.abs(z - 210) > 12) agMesh(g, jetG, jetM, X, Y + 0.8, Z + z, 0, false);
+  const cyp = new THREE.ConeGeometry(1.25, 7.5, 10); cyp.translate(0, 3.75 + 1.4, 0); const trunk = new THREE.CylinderGeometry(0.16, 0.2, 1.4, 6); trunk.translate(0, 0.7, 0);
+  const cpos = []; for (let z = GZ0 + 12; z < GZ1 - 8; z += 9) if (Math.abs(z - 210) > 14) for (const s of [-1, 1]) cpos.push([s*10, z]); for (let x = 20; x < GW - 6; x += 10) for (const s of [-1, 1]) for (const dz of [-11, 11]) cpos.push([s*x, 210 + dz]);
+  const ci = new THREE.InstancedMesh(cyp, AGM.cypress, cpos.length), ti = new THREE.InstancedMesh(trunk, std({ color: 0x5a4030 }), cpos.length);
+  cpos.forEach(([x, z], i) => { _m4.makeTranslation(X + x, Y, Z + z); ci.setMatrixAt(i, _m4); ti.setMatrixAt(i, _m4); }); ci.castShadow = true; scene.add(ci); scene.add(ti);
+  // enclosure walls with corner pavilions
+  const wallH = 6;
+  for (const s of [-1, 1]){ B(2, wallH, GZ1 - GZ0 + 140, AGM.sand, s*(GW + 10), wallH/2, (GZ0 + GZ1)/2 - 70); solid(s*(GW + 10) - 1, -80, s*(GW + 10) + 1, GZ1, Y + wallH); chhatri(g, X + s*(GW + 10), Y + wallH, Z + GZ1, 3.4, 4.2, AGM.sand, AGM.white); chhatri(g, X + s*(GW + 10), Y + wallH, Z - 78, 3.4, 4.2, AGM.sand, AGM.white); }
+  for (const s of [-1, 1]){ const x0 = s > 0 ? 21 : -GW - 10, x1 = s > 0 ? GW + 10 : -21; B(x1 - x0, wallH, 2, AGM.sand, (x0 + x1)/2, wallH/2, GZ1); solid(x0, GZ1 - 1, x1, GZ1 + 1, Y + wallH); }
+  // the Great Gate: red sandstone, a white-framed iwan you can walk through, chhatris along the top
+  const GZ = GZ1 + 2, gw = 42, gd = 30, gh = 23;
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry((gw - 9)/2, gh, gd), AGM.sand, X + s*(gw/2 - (gw - 9)/4), Y + gh/2, Z + GZ, 0); solid(s > 0 ? 4.5 : -gw/2, GZ - gd/2, s > 0 ? gw/2 : -4.5, GZ + gd/2, Y + gh); }
+  agMesh(g, new THREE.BoxGeometry(9, gh - 13, gd), AGM.sand, X, Y + 13 + (gh - 13)/2, Z + GZ, 0);
+  if (!AGM.gateFace){ const tex = canvasTex(1024, 560, (c, W, Hh) => { c.drawImage(AGM.sandFace.map.image, 0, 0, W, Hh); c.globalCompositeOperation = 'destination-out'; archPath(c, W/2, Hh, W*9/gw*0.98, Hh*0.62, Hh*0.34); c.fill(); }); AGM.gateFace = std({ map: tex, roughness: 0.82, transparent: true, alphaTest: 0.5 }); }
+  for (const s of [-1, 1]) agMesh(g, new THREE.PlaneGeometry(gw, gh), AGM.gateFace, X, Y + gh/2, Z + GZ + s*(gd/2 + 0.05), s > 0 ? 0 : Math.PI, false);
+  for (let i = 0; i < 11; i++) for (const s of [-1, 1]) chhatri(g, X - 15 + i*3, Y + gh, Z + GZ + s*(gd/2 - 1.6), 1.25, 1.8, AGM.sand, AGM.white);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]){ agMesh(g, new THREE.CylinderGeometry(2.3, 2.5, gh + 3, 8), AGM.sand, X + sx*(gw/2), Y + (gh + 3)/2, Z + GZ + sz*(gd/2), 0); chhatri(g, X + sx*(gw/2), Y + gh + 3, Z + GZ + sz*(gd/2), 2.4, 3.2, AGM.sand, AGM.white); }
+  B(gw - 2, 0.1, 6, AGM.path, 0, 0.06, GZ, false);
+  // forecourt lawn and guesthouse lane in Taj Ganj
+  agMesh(g, new THREE.PlaneGeometry(2*GW + 20, 70), AGM.lawn, X, Y + 0.05, Z + GZ1 + 55, 0, false).rotation.x = -Math.PI/2;
+  scene.add(g); mergeStatic(g);
+}
+
+// ---------- Agra Fort ----------
+function buildAgraFort(){
+  initAgraMats();
+  const g = new THREE.Group(); g.name = 'AgraFort'; const X = AFORT.x, Z = AFORT.z, Y = AFORT.h, R = AFORT.r, WH = 21, WT = 7;
+  // a D-shaped plan, straight along the river (north) and rounded inland
+  const pts = []; for (let i = 0; i <= 28; i++){ const a = -Math.PI*0.08 + i/28*Math.PI*1.16; pts.push([Math.cos(a)*R, Math.sin(a)*R*0.95 + 20]); }
+  pts.push([-R*0.96, -R*0.55]); pts.push([R*0.96, -R*0.55]); pts.push(pts[0].slice());
+  const gate = [0, R*0.95 + 20];   // Amar Singh Gate, south
+  const merG = new THREE.BoxGeometry(1.6, 1.8, 1.4), mer = [];
+  for (let i = 0; i < pts.length - 1; i++){
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), mx = (ax + bx)/2, mz = (az + bz)/2, ang = Math.atan2(bx - ax, bz - az);
+    const isGate = Math.hypot(mx - gate[0], mz - gate[1]) < len*0.6;
+    if (!isGate){
+      const w = agMesh(g, new THREE.BoxGeometry(WT, WH, len + 1), AGM.fortWall, X + mx, Y + WH/2 - 2, Z + mz, ang); w.material = AGM.fortWall;
+      for (let s = 0; s <= len; s += 8){ const t = s/len, x = ax + (bx - ax)*t, z = az + (bz - az)*t; addBox(X + x - 4.5, Z + z - 4.5, X + x + 4.5, Z + z + 4.5, Y + WH, 'fort'); }
+      for (let s = 1; s < len; s += 3.2){ const t = s/len; for (const side of [-1, 1]) mer.push([ax + (bx - ax)*t + Math.cos(ang)*side*(WT/2 - 0.6), az + (bz - az)*t - Math.sin(ang)*side*(WT/2 - 0.6), ang]); }
+    }
+    if (i % 2 === 0 && Math.hypot(ax - gate[0], az - gate[1]) > 25){ agMesh(g, new THREE.CylinderGeometry(9, 10, WH + 3, 16), AGM.fortWall, X + ax, Y + (WH + 3)/2 - 2, Z + az); addBox(X + ax - 8, Z + az - 8, X + ax + 8, Z + az + 8, Y + WH + 3, 'fort'); }
+  }
+  const mi = new THREE.InstancedMesh(merG, AGM.sand, mer.length); mer.forEach(([x, z, a], i) => { _q.setFromAxisAngle(_p.set(0, 1, 0), a); _m4.compose(_p.set(X + x, Y + WH - 1.1, Z + z), _q, _s.set(1, 1, 1)); mi.setMatrixAt(i, _m4); }); mi.castShadow = true; scene.add(mi);
+  // Amar Singh Gate: twin octagonal towers, a high arch with blue tile work, chhatris
+  const GX = X + gate[0], GZ = Z + gate[1];
+  for (const s of [-1, 1]){ agMesh(g, new THREE.CylinderGeometry(7, 7.6, 26, 8), AGM.fortWall, GX + s*12, Y + 11, GZ); chhatri(g, GX + s*12, Y + 24, GZ, 4.2, 4.5, AGM.sand, AGM.white); addBox(GX + s*12 - 7, GZ - 7, GX + s*12 + 7, GZ + 7, Y + 24, 'fort'); }
+  agMesh(g, new THREE.BoxGeometry(17, 9, 10), AGM.fortWall, GX, Y + 17.5, GZ); agMesh(g, new THREE.BoxGeometry(14, 2, 10.4), AGM.tile, GX, Y + 20, GZ, 0, false);
+  // inside: lawns, the Diwan-i-Am, the Khas Mahal and the Musamman Burj on the river wall
+  agMesh(g, new THREE.CircleGeometry(R*0.86, 40), AGM.lawn, X, Y + 0.05, Z + 20, 0, false).rotation.x = -Math.PI/2;
+  const DA = [X - 40, Z - 20];
+  agMesh(g, new THREE.BoxGeometry(64, 0.25, 24), AGM.path, DA[0], Y + 0.125, DA[1], 0, false); addBox(DA[0] - 32, DA[1] - 12, DA[0] + 32, DA[1] + 12, Y + 0.25, 'fort');
+  const colG = new THREE.CylinderGeometry(0.55, 0.6, 7, 12), cols = []; for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) cols.push([DA[0] - 28.8 + i*6.4, DA[1] - 9 + j*6]);
+  const ci = new THREE.InstancedMesh(colG, AGM.sand, cols.length); cols.forEach(([x, z], i) => { _m4.makeTranslation(x, Y + 3.75, z); ci.setMatrixAt(i, _m4); }); ci.castShadow = true; scene.add(ci);
+  agMesh(g, new THREE.BoxGeometry(66, 1.2, 26), AGM.sand, DA[0], Y + 7.85, DA[1]);
+  const KM = [X + 60, Z - R*0.5 + 14];
+  agMesh(g, new THREE.BoxGeometry(34, 8, 14), AGM.white, KM[0], Y + 4, KM[1]); addBox(KM[0] - 17, KM[1] - 7, KM[0] + 17, KM[1] + 7, Y + 8, 'fort');
+  for (const dx of [-12, 12]){ const roof = agMesh(g, new THREE.CylinderGeometry(0.01, 6.5, 4, 4, 1), AGM.gold, KM[0] + dx, Y + 10, KM[1], Math.PI/4, false); roof.scale.set(1, 1, 0.5); }
+  const MB = [X + R*0.62, Z - R*0.5 + 4];
+  agMesh(g, new THREE.CylinderGeometry(8, 8.5, 14, 8), AGM.white, MB[0], Y + 7, MB[1], Math.PI/8); chhatri(g, MB[0], Y + 14, MB[1], 6, 4.5, AGM.white, AGM.gold);
+  addBox(MB[0] - 8, MB[1] - 8, MB[0] + 8, MB[1] + 8, Y + 14, 'fort');
+  AFORT.clues = [[DA[0], DA[1] + 13], [KM[0], KM[1] + 8.5], [MB[0] - 9.5, MB[1] + 3]];
+  AFORT.gate = [GX, GZ + 14]; AFORT.mb = MB;
+  scene.add(g); mergeStatic(g);
+}
+
+// ---------- Agra Cantt station, the guesthouse in Taj Ganj, roads ----------
+function buildAgraTown(){
+  initAgraMats();
+  const roadMat = std({ map: PATH.tex.road, roughness: 0.85 });
+  for (const R of AROADS){ const pts = []; const P = R.pts; for (let i = 0; i < P.length - 1; i++){ const n = Math.ceil(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])/5); for (let k = 0; k < n; k++){ const t = k/n, x = AG.x + P[i][0] + (P[i + 1][0] - P[i][0])*t, z = P[i][1] + (P[i + 1][1] - P[i][1])*t; pts.push(V3(x, H(x, z), z)); } } const L = P[P.length - 1]; pts.push(V3(AG.x + L[0], H(AG.x + L[0], L[1]), L[1])); ribbon(pts, 6.5, roadMat, 0.12, 24); }
+  // station: platform, tracks, the station building and a train waiting at the platform
+  const S = ACANTT, Y = S.h;
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(260, 0.25, 11), std({ color: 0xb9b2a4, roughness: 0.85, map: detailTex })); plat.position.set(S.x, Y + 0.125, S.z + 18); plat.receiveShadow = true; scene.add(plat);
+  addBox(S.x - 130, S.z + 12.5, S.x + 130, S.z + 23.5, Y + 0.25, 'stn');
+  const tracks = []; for (let x = S.x - 900; x <= S.x + 140; x += 10) tracks.push(V3(x, H(x, S.z + 29), S.z + 29)); ribbon(tracks, 2.2, std({ map: PATH.tex.rail, roughness: 0.95 }), 0.12, 4);
+  if (RL.models.rail_station){ const b = RL.models.rail_station.clone(true); b.position.set(S.x, Y, S.z + 6); scene.add(b); addBox(S.x - 20, S.z - 4, S.x + 20, S.z + 11, Y + 9, 'stn'); }
+  if (RL.models.rail_canopy) for (let k = -2; k <= 2; k++){ const c = RL.models.rail_canopy.clone(true); c.position.set(S.x + k*20, Y + 0.25, S.z + 18); scene.add(c); }
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), std({ map: boardTex('आगरा छावनी', 'AGRA CANTT') })); board.position.set(S.x - 30, Y + 3.5, S.z + 23.6); board.rotation.y = Math.PI; scene.add(board);
+  if (RL.models.rail_emu_car) for (let k = 0; k < 6; k++){ const c = (k ? RL.models.rail_emu_car : RL.models.rail_emu_cab || RL.models.rail_emu_car).clone(true); c.position.set(S.x - 100 + k*21, H(S.x - 100 + k*21, S.z + 29) + 0.4, S.z + 29); c.rotation.y = Math.PI/2; scene.add(c); }
+  // Rafiq's guesthouse in Taj Ganj: a pale two-storey haveli with arched windows and a rooftop chhatri
+  const G = GUEST, gy = H(G.x, G.z);
+  const gh = new THREE.Group(); const hav = std({ color: 0xe8d6b0, roughness: 0.9, map: detailTex });
+  agMesh(gh, new THREE.BoxGeometry(18, 8, 12), hav, G.x, gy + 4, G.z); addBox(G.x - 9, G.z - 6, G.x + 9, G.z + 6, gy + 8, 'guest');
+  for (let i = 0; i < 4; i++) for (const row of [2.2, 5.6]){ const w = agMesh(gh, new THREE.PlaneGeometry(1.6, 2.2), std({ color: 0x3a6b8a, roughness: 0.4 }), G.x - 6 + i*4, gy + row, G.z - 6.05, Math.PI, false); }
+  chhatri(gh, G.x + 6, gy + 8, G.z, 1.8, 2.4, AGM.sand, AGM.white);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.2), std({ map: canvasTex(512, 102, (x, w, h) => { x.fillStyle = '#7a1f1f'; x.fillRect(0, 0, w, h); x.fillStyle = '#f5e6b8'; x.font = '700 46px Rajdhani, Arial'; x.textAlign = 'center'; x.fillText('RAFIQ GUEST HOUSE', w/2, 66); }) }));
+  sign.position.set(G.x, gy + 8.6, G.z - 6.1); sign.rotation.y = Math.PI; gh.add(sign);
+  scene.add(gh); mergeStatic(gh);
+  // a few rides parked at the station and the guesthouse
+  new Vehicle('auto', S.x + 40, S.z - 12, Math.PI/2); new Vehicle('moto', S.x + 50, S.z - 12, Math.PI/2, { color: 0xc0392b }); new Vehicle('hatch', S.x + 62, S.z - 14, Math.PI/2);
+  new Vehicle('moto', G.x + 12, G.z - 10, 0, { color: 0x2f6fa8 }); new Vehicle('auto', G.x - 14, G.z - 12, 0);
+}
+function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } }
+
+// ---------- the Agra map (minimap and M map) ----------
+const agraMap = document.createElement('canvas'); agraMap.width = agraMap.height = MAPN;
+async function paintAgraMap(){
+  const N = 256, cell = WORLD_HALF*2/N, g = agraMap.getContext('2d'), small = document.createElement('canvas'); small.width = small.height = N;
+  const sg = small.getContext('2d'), img = sg.createImageData(N, N), c = new THREE.Color();
+  for (let j = 0; j < N; j++){ for (let i = 0; i < N; i++){ const x = AG.x - WORLD_HALF + (i + 0.5)*cell, z = -WORLD_HALF + (j + 0.5)*cell, h = H(x, z), k = (j*N + i)*4; if (h < 0){ img.data[k] = 58; img.data[k + 1] = 120; img.data[k + 2] = 140; } else { agraColor(x, z, h, 1, c); c.convertLinearToSRGB(); img.data[k] = c.r*255; img.data[k + 1] = c.g*255; img.data[k + 2] = c.b*255; } img.data[k + 3] = 255; } if (j % 32 === 31) await frameYield(); }
+  sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, MAPN, MAPN);
+  const M = (lx, lz) => [W2M(lx), W2M(lz)];
+  g.strokeStyle = '#f0b429'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const R of AROADS){ g.beginPath(); R.pts.forEach((p, i) => { const [a, b] = M(p[0], p[1]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
+  const G = CG3; g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } }
+  g.fillStyle = '#f6f1e8'; let [u, v] = M(TAJ.lx, TAJ.lz); g.fillRect(u - 5, v - 5, 10, 10); g.fillStyle = '#9e4a32'; [u, v] = M(AFORT.lx, AFORT.lz); g.beginPath(); g.arc(u, v, 8, 0, 7); g.fill();
 }
 
 /* ================= story: The Navratna Map ================= */
@@ -4521,9 +4820,9 @@ function placeBike(b, x, z, yaw){ b.pos.set(x, groundAt(x, z), z); b.yaw = yaw; 
 function updateChase(dt, t){
   const C = STORY.chase; if (!C) return; const b = C.b;
   let sp = 0;
-  if (C.path && C.path.length && (C.snatch || C.flee)){
+  if (C.path && C.path.length && (C.snatch || C.flee || C.follow)){
     const d0 = Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z);
-    let want = C.snatch ? 16 : player.mode !== 'vehicle' ? 6 : d0 > 110 ? 10 : d0 < 22 ? 17.5 : 14.5;
+    let want = C.snatch ? 16 : C.follow ? 9.5 : player.mode !== 'vehicle' ? 6 : d0 > 110 ? 10 : d0 < 22 ? 17.5 : 14.5;
     const tg = C.path[0], dx = tg.x - b.pos.x, dz = tg.z - b.pos.z, d = Math.hypot(dx, dz);
     if (d < 12 && C.path.length > 1) want *= 0.62;
     C.speed = lerp(C.speed || 0, want, 1 - Math.exp(-2*dt)); sp = C.speed;
@@ -4561,7 +4860,7 @@ function updateGuards(dt){
     if (!N.path || !N.path.length){ N.pi = (N.pi + 1) % N.patrol.length; walkTo(N, [N.patrol[N.pi]]); }
     const dx = player.pos.x - N.pos.x, dz = player.pos.z - N.pos.z, d = Math.hypot(dx, dz);
     let see = false;
-    if (d < 15){ const a = Math.abs(((Math.atan2(dx, dz) - N.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI); see = (a < 0.55 || d < 2.5) && !YARD_BLOCKS.some(B => segHitsBox(N.pos.x, N.pos.z, player.pos.x, player.pos.z, B)); }
+    if (d < 15){ const a = Math.abs(((Math.atan2(dx, dz) - N.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI); see = (a < 0.55 || d < 2.5) && !(STORY.blockers || YARD_BLOCKS).some(B => segHitsBox(N.pos.x, N.pos.z, player.pos.x, player.pos.z, B)); }
     N.alert = see ? N.alert + dt*(d < 7 ? 2.2 : 1.1) : Math.max(0, N.alert - dt*0.6);
     if (see) faceTo(N, player.pos.x, player.pos.z);
     worst = Math.max(worst, N.alert);
@@ -4587,7 +4886,7 @@ function drawNavMap(cv, opts = {}){
   const pts = CHAPTERS.filter(c => c.ll).map((c, i) => ({ c, xy: P(c.ll), i }));
   g.setLineDash([6, 6]); g.strokeStyle = 'rgba(150,30,20,0.55)'; g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p.xy) : g.moveTo(...p.xy)); g.stroke(); g.setLineDash([]);
   for (const p of pts){
-    const unlocked = p.c.n === 'Chapter 1' && STORY.done.has('p5'), fin = p.c.n === 'Finale';
+    const unlocked = (p.c.n === 'Chapter 1' && STORY.done.has('p5')) || (p.c.n === 'Chapter 2' && STORY.done.has('a4')), fin = p.c.n === 'Finale';
     g.fillStyle = fin ? '#1d3a5f' : unlocked ? '#c0392b' : '#8a6a3a'; g.beginPath(); g.arc(p.xy[0], p.xy[1], unlocked ? 9 : 6, 0, 7); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.stroke();
     g.fillStyle = '#3a2410'; g.fillText(p.c.where.split(/[,&(]/)[0].trim(), p.xy[0], p.xy[1] - 12);
   }
@@ -4605,7 +4904,8 @@ function toggleJournal(){
   const ul = $('#jmissions'); ul.innerHTML = '';
   for (const M of MISSIONS){ const li = document.createElement('li'); li.className = STORY.done.has(M.id) ? 'done' : isAvail(M) ? 'next' : 'locked'; const b = document.createElement('b'); b.textContent = M.title; const s = document.createElement('span'); s.textContent = STORY.done.has(M.id) ? ' · passed' : isAvail(M) ? ' · next' : ''; const d = document.createElement('small'); d.textContent = M.blurb; li.append(b, s, d); ul.append(li); }
   const cl = $('#jchapters'); cl.innerHTML = '';
-  for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
+  for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) || (c.n === 'Chapter 2' && STORY.done.has('a4')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
+  const tv = $('#jtravel'); tv.innerHTML = ''; if (STORY.done.has('p5') && !STORY.cur){ for (const [k, label] of [['konkan', 'Travel home to Sagar Nagar'], ['agra', 'Travel to Agra']]){ if ((k === 'agra') === MAP_REGION.inAgra) continue; const b = document.createElement('button'); b.className = 'hudbtn'; b.textContent = label; b.onclick = () => { j.hidden = true; travelTo(k); }; tv.append(b); } }
   drawNavMap($('#jmap')); j.hidden = false;
 }
 
@@ -4613,7 +4913,7 @@ function toggleJournal(){
 const BEACON_MAT = new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 const GIVER_MAT = new THREE.MeshBasicMaterial({ color: 0x5fd0ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 function beaconMesh(mat, h){ const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, h, 24, 1, true), mat); c.position.y = h/2; g.add(c); const r = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 32), mat); r.rotation.x = -Math.PI/2; r.position.y = 0.08; g.add(r); scene.add(g); return g; }
-function giverPos(M){ if (!M.giver) return null; if (M.giver === 'trunk') return { x: TRUNK[0] + 0.9, z: TRUNK[1] }; const N = STORY.npcs[M.giver]; return N && N.shown ? { x: N.pos.x, z: N.pos.z } : null; }
+function giverPos(M){ if (!M.giver) return null; if (M.giver === 'travel') return MAP_REGION.inAgra ? null : { x: TRAVEL.konkan.x, z: TRAVEL.konkan.z }; if (M.giver === 'trunk') return { x: TRUNK[0] + 0.9, z: TRUNK[1] }; const N = STORY.npcs[M.giver]; return N && N.shown ? { x: N.pos.x, z: N.pos.z } : null; }
 function updateMarkers(t){
   if (!STORY.beacon){ STORY.beacon = beaconMesh(BEACON_MAT, 70); STORY.giverB = beaconMesh(GIVER_MAT, 4); }
   const wp = STORY.wp; STORY.beacon.visible = !!wp;
@@ -4622,7 +4922,7 @@ function updateMarkers(t){
   STORY.giverB.visible = !!gp; if (gp){ STORY.giverB.position.set(gp.x, groundAt(gp.x, gp.z) + 0.02, gp.z); STORY.giverB.rotation.y = t; }
   STORY.giverAt = gp ? { M, ...gp } : null;
 }
-function storyMarksForMap(){ const out = []; if (STORY.wp) out.push({ x: STORY.wp.x, z: STORY.wp.z, c: '#ffc83a' }); if (STORY.giverAt) out.push({ x: STORY.giverAt.x, z: STORY.giverAt.z, c: '#5fd0ff' }); out.push({ x: HOME.x, z: HOME.z, c: '#7ee081', home: true }); return out; }
+function storyMarksForMap(){ const out = []; if (STORY.wp) out.push({ x: STORY.wp.x, z: STORY.wp.z, c: '#ffc83a' }); if (STORY.giverAt) out.push({ x: STORY.giverAt.x, z: STORY.giverAt.z, c: '#5fd0ff' }); if (!MAP_REGION.inAgra) out.push({ x: HOME.x, z: HOME.z, c: '#7ee081', home: true }); return out; }
 function drawStoryMini(ctx, S, R, zf){
   const k = MAPN/(WORLD_HALF*2), a = cam.yaw - Math.PI, ca = Math.cos(a), sa = Math.sin(a);
   for (const m of storyMarksForMap()){
@@ -4631,7 +4931,7 @@ function drawStoryMini(ctx, S, R, zf){
     if (m.home){ ctx.fillStyle = '#111'; ctx.font = '700 11px Rajdhani, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', R + x, R + y + 1); }
   }
 }
-function drawStoryBig(g, S){ for (const m of storyMarksForMap()){ const x = W2M(m.x)/MAPN*S, y = W2M(m.z)/MAPN*S; g.beginPath(); g.arc(x, y, m.home ? 8 : 10, 0, 7); g.fillStyle = m.c; g.fill(); g.lineWidth = 3; g.strokeStyle = '#111'; g.stroke(); } }
+function drawStoryBig(g, S){ for (const m of storyMarksForMap()){ const x = W2M(m.x - MAPOX)/MAPN*S, y = W2M(m.z)/MAPN*S; g.beginPath(); g.arc(x, y, m.home ? 8 : 10, 0, 7); g.fillStyle = m.c; g.fill(); g.lineWidth = 3; g.strokeStyle = '#111'; g.stroke(); } }
 
 // ---------- per-frame ----------
 function placeCast(){
@@ -4642,43 +4942,167 @@ function placeCast(){
   if (n && n.id === 'p4') spawnNpc('pinky', STALL[0] + 2, STALL[1] - 2, Math.PI); else if (!STORY.cur) hideNpc('pinky');
   if (!n || n.id !== 'p2') hideNpc('chacha');
   hideNpc('shanti'); hideNpc('meera');
+  if (n && (n.id === 'a2' || n.id === 'a4')) spawnNpc('rafiq', GUEST.x, GUEST.z - 8, Math.PI); else if (n && n.id === 'a3' && AFORT.gate) spawnNpc('rafiq', AFORT.gate[0] + 3, AFORT.gate[1] + 4, Math.PI); else if (!STORY.cur) hideNpc('rafiq');
 }
 function storyKey(){
   if (STORY.closeNav){ STORY.closeNav(); return; }
   if (STORY.dlgCur && !STORY.dlgCur.done){ nextLine(); return; }
   if (!STORY.cur && STORY.retry){ const M = STORY.retry; STORY.retry = null; startMission(M, M.cp || 0); return; }
-  if (!STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3){ startMission(STORY.giverAt.M); return; }
+  if (!STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3){ if (STORY.giverAt.M.giver === 'travel') travelTo('agra'); else startMission(STORY.giverAt.M); return; }
+  if (!STORY.cur && STORY.done.has('p5')){ if (!MAP_REGION.inAgra && pDist(TRAVEL.konkan.x, TRAVEL.konkan.z) < 4){ travelTo('agra'); return; } if (MAP_REGION.inAgra && pDist(TRAVEL.agra.x, TRAVEL.agra.z) < 4){ travelTo('konkan'); return; } }
   if (!STORY.cur && pDist(BED[0], BED[1]) < 2.2){ sleepNow(); return; }
   STORY.keyE = true; setTimeout(() => STORY.keyE = false, 250);
 }
 async function sleepNow(){ const f = $('#fade'); f.textContent = 'Zzz…'; f.classList.add('on'); await new Promise(r => setTimeout(r, 900)); W.time = W.time > 6 && W.time < 20 ? 21 : 7; player.health = 100; saveStory(); toast('Game saved', 'You slept at home.', 2000); f.classList.remove('on'); }
 function updateStory(dt, t){
   if (!STORY.ready) return;
+  const ag = inAgra(player.pos.x); if (ag !== MAP_REGION.inAgra){ setMapRegion(ag); placeCast(); }
+  if (ag && !STORY.cur){ const n = nextMission(); if (n && n.id === 'a1' && !STORY.autoA1){ STORY.autoA1 = true; startMission(n); } }
   for (const w of STORY.waits.slice()){ try { if (w.check(dt)){ STORY.waits.splice(STORY.waits.indexOf(w), 1); w.res(); } } catch (e){ STORY.waits.splice(STORY.waits.indexOf(w), 1); w.rej(e); } }
   if (STORY.dlgCur && !STORY.dlgCur.done){ STORY.dlgT -= dt; if (STORY.dlgT <= 0) nextLine(); }
   if (STORY.timer){ STORY.timer.left -= dt; const s = Math.max(0, STORY.timer.left); $('#mtimer').textContent = `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; if (s <= 0){ const why = STORY.timer.why; STORY.timer = null; abortWaits(new Fail(why)); } }
   updateNpcs(dt, t); updateChase(dt, t); updateGuards(dt); updateMarkers(t);
   if (STORY.flash > 0 || STORY.flashOn){ STORY.flash = Math.max(0, STORY.flash - dt*2.5); $('#pflash').style.opacity = STORY.flash*0.9; STORY.flashOn = STORY.flash > 0; }
-  if (STORY.items) for (const it of STORY.items) if (it.mesh.visible){ it.mesh.rotation.y += dt*2; it.mesh.position.y = groundAt(it.x, it.z) + 0.25 + 0.08*Math.sin(t*4); }
+  if (STORY.items) for (const it of STORY.items) if (it.mesh.visible){ it.mesh.rotation.y += dt*2; it.mesh.position.y = (it.mesh.userData.y0 ?? groundAt(it.x, it.z) + 0.25) + 0.08*Math.sin(t*4); }
   const inside = insideHome(player.pos.x, player.pos.z); if (HOMEV.roof) HOMEV.roof.visible = !inside; if (inside && cam.mode === 'third') cam.pitch = Math.max(cam.pitch, 0.62);
   // prompt priority: mission prompts, then starting a mission, then the bed
   let pr = STORY.promptReq || '';
   if (!pr && STORY.dlgCur && !STORY.dlgCur.done) pr = '<kbd>E</kbd>Next';
   if (!pr && !STORY.cur && STORY.retry) pr = `<kbd>E</kbd>Retry: ${STORY.retry.title}`;
-  if (!pr && !STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3) pr = `<kbd>E</kbd>Start mission: ${STORY.giverAt.M.title}`;
+  if (!pr && !STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3) pr = STORY.giverAt.M.giver === 'travel' ? '<kbd>E</kbd>Take the train to Agra' : `<kbd>E</kbd>Start mission: ${STORY.giverAt.M.title}`;
+  if (!pr && !STORY.cur && STORY.done.has('p5') && player.mode === 'foot'){ if (!MAP_REGION.inAgra && pDist(TRAVEL.konkan.x, TRAVEL.konkan.z) < 4) pr = '<kbd>E</kbd>Travel to Agra'; else if (MAP_REGION.inAgra && pDist(TRAVEL.agra.x, TRAVEL.agra.z) < 4) pr = '<kbd>E</kbd>Travel home to Sagar Nagar'; }
   if (!pr && !STORY.cur && pDist(BED[0], BED[1]) < 2.2 && player.mode === 'foot') pr = '<kbd>E</kbd>Sleep and save';
   STORY.prompt = pr;
 }
 function initStory(){
   try { buildHome(); } catch (e){ console.warn('Home did not build:', e); }
   if (STORY.money != null) { player.money = STORY.money; updateWallet(); }
-  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z });
+  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z }, { n: 'Taj Mahal', x: TAJ.x, z: TAJ.z + 470 }, { n: 'Agra Fort', x: AFORT.x, z: AFORT.z + AFORT.r + 60 }, { n: 'Agra', x: AGRA.x, z: AGRA.z }, { n: 'Agra Cantt', x: ACANTT.x, z: ACANTT.z - 20 }, { n: 'Taj Ganj', x: GUEST.x, z: GUEST.z - 30 });
   placeCast(); STORY.ready = true;
 }
 function storyBegin(){
   if (!STORY.done.size && !STORY.cur){ banner('PROLOGUE', 'Monsoon Morning', 3400, 'start'); setTimeout(() => startMission(MISSIONS[0]), 1800); }
-  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Prologue complete', n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 1, Agra, opens in the next update. O opens the journal.', 4200); }
+  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Chapter 1 complete', n && n.giver === 'travel' ? 'Go to Sagar Nagar East bus stand (blue marker) and press E to take the train to Agra.' : n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 2, Vrindavan, opens in the next update. O opens the journal.', 5200); }
 }
+
+// ---------- Chapter 1: The Moonlit Tomb (Agra) ----------
+CAST.rafiq = { name: 'Rafiq Bhai', look: { skin: 0x9c6a48, hair: 0x5a5550, top: 0xf2efe6, bottom: 0xe8e2d4, sleeve: 'long', shoes: 0x5a3a22 }, voice: 'rounded' };
+CAST.malhotra = { name: 'Sikandar Malhotra', look: { skin: 0xc39270, hair: 0x101010, top: 0xf4f4f0, bottom: 0xf0f0ea, jacket: 0xf2f2ee, sleeve: 'long', shoes: 0xf2f2ee }, voice: 'buttery' };
+const TRAVEL = { konkan: { x: BUSSTAND[0], z: BUSSTAND[1] + 6, name: 'Sagar Nagar East' }, agra: { x: ACANTT.x, z: ACANTT.z + 17, name: 'Agra Cantt' } };
+const A2_ROUTE = [[2200, 430], [1700, 570], [900, 900], [60, 1100], [-253, 1097], [-253, 597], [-250, 520], [-120, 330], [-120, 205]].map(([x, z]) => [AG.x + x, z]);
+const TAJW = (lx, lz) => [TAJ.x + lx, TAJ.z + lz];
+MISSIONS.push(
+  { id: 'a1', ch: 'Chapter 1', title: 'City of the Taj', giver: 'travel', after: 'p5', reward: 800, blurb: 'Take the train to Agra and find Rafiq Bhai, Dadaji\'s old friend, at his guest house in Taj Ganj.', run: missionA1 },
+  { id: 'a2', ch: 'Chapter 1', title: 'The Tail', giver: 'rafiq', after: 'a1', reward: 1200, blurb: 'Bunty has followed you to Agra. Tail his scooter to the Kaala Haath meeting without being seen.', run: missionA2 },
+  { id: 'a3', ch: 'Chapter 1', title: 'Where the Emperor Looked', giver: 'rafiq', after: 'a2', reward: 1500, blurb: 'Search Agra Fort for the three carved marks Dadaji left, ending at the Musamman Burj.', run: missionA3 },
+  { id: 'a4', ch: 'Chapter 1', title: 'Moonlight at the Taj', giver: 'rafiq', after: 'a3', reward: 3000, blurb: 'At midnight, slip into the Taj garden, find the pearl at the minaret that faces the sunrise, and escape across the Yamuna.', run: missionA4 }
+);
+const MAP_REGION = { inAgra: false };
+let MAPOX = 0, MAPC = mapCanvas;
+function setMapRegion(ag){ MAP_REGION.inAgra = ag; MAPOX = ag ? AG.x : 0; MAPC = ag ? agraMap : mapCanvas; }
+async function travelTo(where){
+  if (STORY.cur){ toast('Finish the mission first', '', 1500); return; }
+  if (player.mode === 'vehicle') exitVehicle(true);
+  const T = TRAVEL[where];
+  await fadeTo(() => { tpTo(T.x, T.z); setMapRegion(where === 'agra'); }, where === 'agra' ? 'The Taj Express rattles north through the night… Agra' : 'Back home to the Konkan coast…');
+  saveStory();
+}
+
+async function missionA1(){
+  banner('CHAPTER 1', 'The Moonlit Tomb · Agra', 3600, 'start');
+  setClock(10);
+  spawnNpc('rafiq', TRAVEL.agra.x + 4, TRAVEL.agra.z + 1, -Math.PI/2);
+  await sayLines([['Rafiq Bhai', 'Kabir? Arre, you have Ramnath sahab\'s eyes! Rafiq. I drove your Dadaji\'s tonga for twenty years.', 'Aaji phoned that you were coming.'],
+    ['Rafiq Bhai', 'Two years ago he stayed at my guest house in Taj Ganj, right by the Taj. Take an auto from the stand, I will meet you there.'], ['Kabir', 'Taj Ganj. Got it.']]);
+  hideNpc('rafiq');
+  await reach(GUEST.x, GUEST.z - 12, 14, 'Ride to Rafiq Guest House in Taj Ganj (an auto waits outside the station)');
+  spawnNpc('rafiq', GUEST.x, GUEST.z - 8, Math.PI);
+  await talkTo('rafiq', 'Talk to Rafiq Bhai');
+  await sayLines([['Rafiq Bhai', 'Your Dadaji sat on that roof every night, drawing the Taj. On his last night he gave me this page.'], ['Kabir', 'A sketch of the Taj from far away… and words: "Look where the emperor looked."'],
+    ['Rafiq Bhai', 'Shah Jahan spent his last years in Agra Fort, looking at the Taj from the Musamman Burj. That is where the emperor looked.'],
+    ['Rafiq Bhai', 'And beta, careful. A boy in a red shirt has been drinking chai across the street all morning. Watching my door.'], ['Kabir', 'Bunty. He followed me all the way from Sagar Nagar.']]);
+}
+async function missionA2(cp){
+  await sayLines([['Kabir', 'If Bunty is here, Malhotra\'s people are too. I\'ll follow him.'], ['Rafiq Bhai', 'Take my scooter. Stay back, stay quiet.']]);
+  const b = bikeRig(); placeBike(b, GUEST.x + 30, GUEST.z + 25, Math.PI);
+  STORY.chase = { b, path: A2_ROUTE.map(p => V3(p[0], 0, p[1])), speed: 0, follow: true, close: 0, far: 0 };
+  objective('Get on a scooter and follow Bunty. Not too close (stay over 15 m), don\'t lose him');
+  await waitFor(dt => {
+    const C = STORY.chase, d = Math.hypot(player.pos.x - C.b.pos.x, player.pos.z - C.b.pos.z);
+    waypoint(C.b.pos.x, C.b.pos.z, 'Bunty');
+    if (C.path.length) objective(d < 15 ? 'Too close! Drop back' : d > 110 ? 'You are losing him! Catch up' : `Follow Bunty (${Math.round(d)} m)`);
+    C.close = d < 12 ? C.close + dt : Math.max(0, C.close - dt*0.5); C.far = d > 130 ? C.far + dt : 0;
+    failIf(C.close > 2.5, 'Bunty spotted you.'); failIf(C.far > 7, 'You lost Bunty.');
+    return !C.path.length && d < 70;
+  });
+  waypoint(null); STORY.chase.follow = false;
+  const B = spawnNpc('bunty', STORY.chase.b.pos.x + 2, STORY.chase.b.pos.z, 0); STORY.chase.b.rider.visible = false; STORY.chase.b.g.visible = false;
+  const G1 = spawnNpc('guard0', AFORT.gate[0] - 4, AFORT.gate[1] + 6, Math.PI, 'guard'); const G2 = spawnNpc('guard1', AFORT.gate[0] + 4, AFORT.gate[1] + 6, Math.PI, 'guard');
+  for (const G of [G1, G2]) if (G.torch) G.torch.visible = false;
+  await reach(B.pos.x - 22, B.pos.z + 28, 9, 'Get close enough to listen, behind them');
+  await sayLines([['Bunty', 'The boy is in Agra, at the old tonga-wala\'s guest house. Hundred percent.'], ['Guard', 'Malhotra saab lands tonight. He says the old man\'s notebook talks about the Musamman Burj.', 'One of the Kaala Haath men.'],
+    ['Bunty', 'Then we search the fort tomorrow morning.'], ['Kabir', '(whispering) Not if I get there first.']]);
+  hideNpc('bunty'); hideNpc('guard0'); hideNpc('guard1');
+}
+async function missionA3(cp){
+  await sayLines([['Rafiq Bhai', 'The fort opens at sunrise. Your Dadaji used to say every great builder signs his work. Look for small carvings, a lotus inside a star.'], ['Kabir', 'Let\'s go before Bunty does.']]);
+  setClock(8.5);
+  const [c1, c2, c3] = AFORT.clues;
+  STORY.blockers = [[c1[0] - 33, c1[1] - 25, c1[0] + 33, c1[1] - 1], [c2[0] - 17, c2[1] - 15.5, c2[0] + 17, c2[1] - 1.5]];
+  STORY.guards = [guardAt('guard0', [[AFORT.x - 120, AFORT.z + 40], [AFORT.x + 60, AFORT.z + 40]]), guardAt('guard1', [[AFORT.x + 40, AFORT.z - 60], [AFORT.x + 140, AFORT.z + 30]])];
+  for (const G of STORY.guards) if (G.torch) G.torch.visible = false;
+  objective('Enter Agra Fort through the Amar Singh Gate and find the carved marks (0/3). Kaala Haath men are searching too: stay out of their sight');
+  const marks = [[c1, 'Diwan-i-Am'], [c2, 'Khas Mahal'], [c3, 'Musamman Burj']];
+  STORY.items = marks.map(([p]) => ({ x: p[0], z: p[1], mesh: markMesh(p[0], p[1]) }));
+  for (let i = 0; i < 3; i++){
+    const [p, nm] = marks[i];
+    waypoint(p[0], p[1], nm);
+    await waitFor(() => { failIf(STORY.spotted, 'You were seen by Malhotra\'s men.'); const near = pDist(p[0], p[1]) < 2.6 && player.mode === 'foot'; STORY.promptReq = near ? `<kbd>E</kbd>Examine the carving at the ${nm}` : ''; if (near && STORY.keyE){ STORY.keyE = false; return true; } return false; });
+    STORY.items[i].mesh.visible = false; STORY.promptReq = '';
+    objective(`Find the carved marks (${i + 1}/3) and stay out of sight`);
+    if (i === 0) await sayLines([['Kabir', 'A lotus inside a star… and the letter R scratched under it. Dadaji was here!']]);
+    if (i === 1) await sayLines([['Kabir', 'Another one. An arrow, pointing to the river tower.']]);
+  }
+  waypoint(null); STORY.guards = null; STORY.blockers = null; hideNpc('guard0'); hideNpc('guard1');
+  await sayLines([['Kabir', 'From here you can see the Taj across the bend in the river. "Where the emperor looked."'], ['Kabir', 'Under the third mark, cut into the marble: "When the full moon stands above the dome, the pearl sleeps beneath the minaret that greets the sunrise over the river."'],
+    ['Kabir', 'The minaret that greets the sunrise, by the river: the north-east minaret. And the full moon… is tonight.']]);
+  STORY.items = null;
+}
+async function missionA4(cp){
+  if (cp < 1){
+    await sayLines([['Rafiq Bhai', 'The Taj is closed at night, beta. But on full-moon nights the guards are few, and I know a gap in the forecourt wall.'], ['Kabir', 'Then tonight it is.'], ['Rafiq Bhai', 'I will wait with a boat on the river below the terrace. If anything goes wrong, run north and jump.']]);
+    await fadeTo(() => { setClock(23.6); tpTo(TAJ.x - 60, TAJ.z + 460); }, 'Midnight. A full moon over the Taj Mahal…');
+    checkpoint(1);
+  } else { setClock(23.6); tpTo(TAJ.x - 60, TAJ.z + 460); }
+  STORY.blockers = [[TAJ.x - 47.5, TAJ.z - 47.5, TAJ.x + 47.5, TAJ.z + 47.5], [TAJ.x - 9, TAJ.z + 201, TAJ.x + 9, TAJ.z + 219]];
+  STORY.guards = [
+    guardAt('guard0', [TAJW(-60, 150), TAJW(-60, 330)]), guardAt('guard1', [TAJW(60, 330), TAJW(60, 150)]),
+    guardAt('guard2', [TAJW(-110, 110), TAJW(110, 110)]), guardAt('guard3', [TAJW(-30, 70), TAJW(30, 70)])
+  ];
+  const [nx, nz] = TAJW(35.5, -35.5);
+  STORY.items = [{ x: nx, z: nz, mesh: markMesh(nx, nz, TAJ.y0 + 6.95) }];
+  objective('Cross the garden in the shadows, climb the plinth and search the north-east minaret');
+  waypoint(nx, nz, 'NE minaret');
+  await waitFor(() => { failIf(STORY.spotted, 'A guard\'s torch found you.'); const near = pDist(nx, nz) < 2.8 && player.pos.y > TAJ.y0 + 5; STORY.promptReq = near ? '<kbd>E</kbd>Search the base of the minaret' : ''; if (near && STORY.keyE){ STORY.keyE = false; return true; } return false; });
+  STORY.promptReq = ''; waypoint(null); STORY.items[0].mesh.visible = false; checkpoint(1);
+  STORY.flash = 0.6;
+  await sayLines([['Kabir', 'A loose marble flower… behind it, wrapped in silk: a pearl the size of a marble. Moti. The first Navratna.']]);
+  const M = spawnNpc('malhotra', TAJ.x + 4, TAJ.z + 30, Math.PI);
+  await sayLines([['Sikandar Malhotra', 'Bravo. Truly. Your grandfather took eleven days to find what you found in one.', 'A man in a white suit climbs the steps, smiling.'], ['Kabir', 'Where is my Dadaji?'], ['Sikandar Malhotra', 'Comfortable. Give me the pearl and the map, young Rao, and you can see him soon.'], ['Kabir', 'No chance.'], ['Sikandar Malhotra', 'Pity. Boys, the pearl!']]);
+  for (const G of STORY.guards){ G.chase = true; G.run = 4.6; }
+  const boat = new Vehicle('boat', TAJ.x + 40, yamunaZ(TAJ.lx + 40) + 6, Math.PI/2); STORY.boat = boat;
+  timerStart(75, 'Malhotra\'s men cornered you on the river.');
+  waypoint(boat.pos.x, boat.pos.z, 'boat'); objective('Run to the river terrace, jump into the Yamuna and get in Rafiq\'s boat!');
+  await waitFor(() => { failIf(STORY.caught, 'Malhotra\'s men caught you.'); return player.mode === 'vehicle' && player.veh === boat; });
+  const far = [TAJ.x + 140, yamunaZ(TAJ.lx + 140) - 75];
+  waypoint(far[0], far[1], 'Mehtab Bagh'); objective('Cross the Yamuna to Mehtab Bagh on the far bank');
+  for (const G of STORY.guards) G.chase = false;
+  await waitFor(() => pDist(far[0], far[1]) < 40);
+  timerStop(); waypoint(null); STORY.guards = null; STORY.blockers = null; for (const k of ['guard0', 'guard1', 'guard2', 'guard3', 'malhotra']) hideNpc(k);
+  await sayLines([['Rafiq Bhai', 'Shabaash! You did it, beta!'], ['Kabir', 'One Navratna down. Eight to go. And Malhotra knows we have it.'], ['Kabir', 'The silk around the pearl has words stitched in it: "Where the flute still plays among a thousand lamps."'], ['Rafiq Bhai', 'A flute, a thousand lamps… that is Vrindavan. Krishna\'s town, up the river.']]);
+  banner('CHAPTER 1 COMPLETE', 'Navratna 1 of 9: Moti, the pearl', 4800, 'pass');
+}
+function markMesh(x, z, y){ const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), std({ color: 0xffd66b, emissive: 0xffb21a, emissiveIntensity: 1.2 })); m.userData.y0 = (y ?? groundAtY(x, z, 1e4)) + 0.9; m.position.set(x, m.userData.y0, z); scene.add(m); return m; }
 
 /* ================= boot ================= */
 const HEROES = [
@@ -4718,19 +5142,22 @@ async function boot(data){
   setStatus('Laying out Sagar Nagar…', 0.08);
   await buildCityMask(CG, p => setStatus('Laying out Sagar Nagar…', 0.08 + p*0.1));
   await buildCityMask(CG2, p => setStatus('Laying out Konkan Bandar…', 0.18 + p*0.04));
+  await buildCityMask(CG3, p => setStatus('Laying out Agra…', 0.2 + p*0.02));
   initLinks();
-  buildCity(CG); buildCity(CG2); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
+  buildCity(CG); buildCity(CG2); buildCity(CG3); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
   await loadCityModels(p => setStatus('Placing the Blender buildings…', 0.22 + p*0.02));
-  planStreetProps(CG); planStreetProps(CG2); await loadProps(p => setStatus('Dressing the streets…', 0.24));
+  planStreetProps(CG); planStreetProps(CG2); planStreetProps(CG3); await loadProps(p => setStatus('Dressing the streets…', 0.24));
   setStatus('Dressing the people…', 0.243); await loadCharacters();
   setStatus('Parking the vehicles…', 0.245); await loadVehicleModels();
   setStatus('Switching on the signals…', 0.25); planSignals(); await loadTrafficModels(); initConvoy();
   setStatus('Opening the airports…', 0.255); await loadAirports();
   setStatus('Calling the ships into port…', 0.26); await loadMarine();
   setStatus('Laying the Konkan Coast Line…', 0.265); await loadRail();
+  setStatus('Building Agra and the Taj Mahal…', 0.268); buildAgra(); await frameYield();
   setStatus('Waking up the residents…', 0.27); initLife();
   setStatus('Painting the world map…', 0.24);
   await buildWorldMap(p => setStatus('Painting the world map…', 0.24 + p*0.3));
+  await paintAgraMap();
   setStatus('Building your hero…', 0.56); await frameYield();
   await makeHero(Math.floor(Math.random()*1e9));
   const pk = CG.parking;
@@ -4767,6 +5194,6 @@ $('#play').addEventListener('click', () => {
   if (!isTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
   setTimeout(storyBegin, 1200);
 });
-if (/[?&]debug/.test(location.search)) window.__g = { STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
+if (/[?&]debug/.test(location.search)) window.__g = { AG, TAJ, AFORT, ACANTT, GUEST, travelTo, setMapRegion, agraH, STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>

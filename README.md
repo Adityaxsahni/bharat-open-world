@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 23 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 24 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -74,7 +74,19 @@ An original adventure thriller told in GTA-style chapters and missions.
 4. *Night at the Port*: sneak into the container yard at night, photograph Malhotra's crates without entering the guards' torchlight, then escape.
 5. *Dadaji's Map*: sleep, meet Inspector Meera, open Dadaji's trunk and find the Navratna map. Chapter 1 (Agra) unlocks.
 
-Chapters 1 to 3 (Agra, Vrindavan, Jaipur) are the next region being built, as their own map reached by train or flight.
+**Playable now: Chapter 1, The Moonlit Tomb (Agra)**, four missions:
+1. *City of the Taj*: take the train to Agra Cantt and find Rafiq Bhai, Dadaji's old friend, at his guest house in Taj Ganj.
+2. *The Tail*: follow Bunty's scooter across Agra to a Kaala Haath meeting at the fort, staying close enough not to lose him and far enough not to be seen.
+3. *Where the Emperor Looked*: find Dadaji's three carved marks inside Agra Fort while Malhotra's men search the lawns.
+4. *Moonlight at the Taj*: at midnight under a full moon, slip through the guards' torchlight, climb the plinth, find the pearl at the north-east minaret, face Malhotra, and escape across the Yamuna in Rafiq's boat.
+
+Chapters 2 (Vrindavan and the Prem Mandir) and 3 (Jaipur) are next, in the same Braj region.
+
+### Agra
+Agra is its own region of the map, reached by train from Sagar Nagar East bus stand (press E at the blue marker or the travel point) or with **Travel** in the journal (O). The minimap and the M map switch to Agra while you are there.
+- **The Taj Mahal**, built to its real proportions: the red sandstone riverfront terrace above the Yamuna, the 95 m marble plinth with a staircase you can climb, the chamfered mausoleum with its great iwans and calligraphy, the drum, the onion dome and gilded finial, four chhatris, four minarets with balconies, the char bagh with its reflecting channel, fountains and cypress avenues, the raised marble tank, the red sandstone mosque and jawab with white domes, the enclosure walls and corner pavilions, and the Great Gate with its row of chhatris that you walk through.
+- **Agra Fort**: red sandstone walls with crenellations and round bastions on a rise by the river, the Amar Singh Gate with tile work and chhatris, the Diwan-i-Am's pillared hall, the white marble Khas Mahal with golden roofs, and the Musamman Burj looking out at the Taj.
+- **Agra city** with low-rise streets, traffic and people; **Agra Cantt** station with a train at the platform; **Rafiq Guest House** in Taj Ganj; the Yamuna Kinara road from the fort to the Taj; the Braj plains with mustard and wheat fields, sandy riverbanks and the Aravalli foothills to the south-west.
 
 **How missions work:** a blue marker shows where the next mission starts; press **E** there. A yellow beam marks your objective (also on the minimap and the M map). E talks, uses things and skips dialogue; **O** opens the story journal with the illustrated Navratna map. Failed missions retry from the last checkpoint. Progress and money are saved in the browser; sleeping in your bed at home saves too.
 
