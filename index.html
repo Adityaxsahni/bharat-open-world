@@ -51,6 +51,22 @@ kbd{font-family:var(--display);font-weight:700;background:var(--fg);color:var(--
 #chat .quick{display:flex;flex-wrap:wrap;gap:6px}
 .herosel{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.hlab{font-weight:700;opacity:.8;margin-right:2px}.hchip{padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:inherit;font:inherit;font-weight:700;cursor:pointer}.hchip[aria-pressed=true]{background:#f5a623;color:#1a1206;border-color:#f5a623}
 #prof{position:fixed;left:10px;top:120px;z-index:9;background:rgba(0,0,0,.72);color:#9f9;font:12px/1.35 ui-monospace,Consolas,monospace;padding:8px 10px;border-radius:8px;pointer-events:none;margin:0;white-space:pre}
+#mobj{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:min(560px,70vw);padding:8px 16px;text-align:center;font-size:15px;font-weight:600;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+#mobj small{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffb21a}#mobj b{font:700 20px Rajdhani,Arial;color:#ffd66b}#mobj b:empty{display:none}
+#dlg{position:absolute;left:50%;bottom:calc(168px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(680px,92vw);padding:12px 16px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+#dlg b{font:700 15px Rajdhani,Arial;letter-spacing:.06em;color:#ffb21a;text-transform:uppercase}#dlg span{font-size:16px;line-height:1.4}#dlg small{font-size:13px;opacity:.75;font-style:italic}#dlg small:empty{display:none}
+#mbig{position:absolute;top:30%;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 3px 12px rgba(0,0,0,.7)}
+#mbig .t1{font:800 clamp(34px,6vw,64px) Rajdhani,Arial;letter-spacing:.06em;color:#fff}#mbig .t2{font:600 clamp(16px,2.4vw,24px) Rajdhani,Arial;color:#ffd66b}
+#mbig.pass .t1{color:#ffc83a}#mbig.fail .t1{color:#ff5a4a}#mbig.start .t1{color:#fff}
+#mdetect{position:absolute;top:calc(92px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:200px;height:10px;border-radius:5px;background:rgba(0,0,0,.5);overflow:hidden;pointer-events:none}
+#mdetect i{position:absolute;inset:0;width:calc(var(--a,0)*100%);background:linear-gradient(90deg,#ffd66b,#ff5a4a)}#mdetect span{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+#pflash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6;transition:opacity .8s;display:flex;align-items:center;justify-content:center;font:600 28px Rajdhani,Arial;color:#ffd66b;letter-spacing:.06em}#fade.on{opacity:1}
+#journal{position:fixed;inset:4vh 4vw;z-index:7;padding:20px 24px;overflow:auto}#journal h2{margin:0 0 8px;font:800 30px Rajdhani,Arial;color:#ffb21a}#journal h3{margin:14px 0 6px;font:700 16px Rajdhani,Arial;letter-spacing:.08em;text-transform:uppercase;color:#ffd66b}
+#journal .jcols{display:grid;grid-template-columns:1fr 1fr;gap:24px}#journal p{line-height:1.5;margin:0 0 8px}#journal ul{margin:0;padding-left:18px;line-height:1.45}#journal li.done b{color:#7ee081}#journal li.next b{color:#ffc83a}#journal li.locked{opacity:.55}#journal li small{display:block;opacity:.8}#journal li.open{color:#ffd66b}
+#jmap{width:100%;height:auto;border-radius:10px}#journal .jfoot{opacity:.7;font-size:13px;margin-top:12px}#jclose{position:absolute;top:10px;right:14px;font-size:28px;background:none;border:0;color:inherit;cursor:pointer}
+#navmap{position:fixed;inset:0;z-index:8;background:rgba(10,6,2,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}#navcv{max-width:92vw;max-height:74vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#navriddle{max-width:min(720px,90vw);text-align:center;font:600 20px/1.4 Georgia,serif;color:#f2e2b8;margin:0}#navriddle:empty{display:none}#navmap small{opacity:.7}
+@media (max-width:760px){ #journal .jcols{grid-template-columns:1fr} }
 .hudbtn{pointer-events:auto;border:0;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:inherit}.hudbtn[aria-pressed=true]{background:#f5a623;color:#1a1206}
 #flash{position:fixed;inset:0;background:#e8eeff;opacity:0;pointer-events:none;z-index:4}
 #radio{position:absolute;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:6px 12px;font-size:13px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap}
@@ -110,13 +126,19 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
   <div id="veh" class="glass" hidden><div class="vn" id="vname">Sedan</div><div class="spd" id="vspd">0</div><div class="unit">KM/H</div><div class="sub" id="vextra"></div></div>
   <div id="prompt" class="glass" hidden></div>
   <div id="toasts" aria-live="polite"></div>
+  <div id="mobj" class="glass" hidden><small id="mtitle"></small><span id="mtext"></span><b id="mtimer"></b></div>
+  <div id="mdetect" hidden><i></i><span>Detection</span></div>
+  <div id="dlg" class="glass" hidden><b id="dwho"></b><span id="dtx"></span><small id="dsub"></small></div>
+  <div id="mbig" hidden><div class="t1"></div><div class="t2"></div></div>
   <div id="bubbles"></div>
   <div id="flash"></div>
+  <div id="pflash"></div>
+  <div id="fade"></div>
   <div id="radio" class="glass" hidden><span>♫</span><span id="rtitle">Radio</span><button id="rprev" aria-label="Previous song">⏮</button><button id="rplay" aria-label="Pause or play">❚❚</button><button id="rnext" aria-label="Next song">⏭</button></div>
   <div id="chat" class="glass" hidden><header><div><h3 id="cname">Name</h3><p id="cinfo"></p></div><button id="cvoice" class="ghost" title="Voice on or off" aria-label="Voice on or off">🔈</button><button id="cclose" class="ghost" aria-label="Close chat">✕</button></header><div class="log" id="clog"></div><div class="quick" id="cquick"></div><form id="cform"><input id="cin" placeholder="Say something…" autocomplete="off" maxlength="200"><button>Send</button></form></div>
   <div id="help" class="glass" hidden>
     <h3>On foot</h3>
-    <dl><dt>WASD</dt><dd>Move · Shift sprint</dd><dt>Space</dt><dd>Jump · swim up</dd><dt>Q</dt><dd>Dive underwater</dd><dt>F</dt><dd>Enter vehicle · board train</dd></dl>
+    <dl><dt>E</dt><dd>Story: talk, use, start mission</dd><dt>O</dt><dd>Story journal</dd><dt>WASD</dt><dd>Move · Shift sprint</dd><dt>Space</dt><dd>Jump · swim up</dd><dt>Q</dt><dd>Dive underwater</dd><dt>F</dt><dd>Enter vehicle · board train</dd></dl>
     <h3>Driving · boats</h3>
     <dl><dt>W / S</dt><dd>Throttle · brake, reverse</dd><dt>A / D</dt><dd>Steer</dd><dt>Space</dt><dd>Handbrake</dd></dl>
     <h3>Plane</h3>
@@ -133,6 +155,8 @@ select{font:inherit;font-size:13px;background:var(--glass-2);color:var(--fg);bor
     <dl><dt>C</dt><dd>Camera: behind, first person, selfie</dd><dt>M</dt><dd>Map and fast travel</dd><dt>N · T</dt><dd>Weather · fast time</dd><dt>H</dt><dd>Hide this panel</dd></dl>
   </div>
 </div>
+<div id="journal" class="glass" hidden><button id="jclose" aria-label="Close">×</button><h2>The Navratna Map</h2><div class="jcols"><div><h3>The story</h3><div id="jarc"></div><h3>Prologue missions</h3><ul id="jmissions"></ul></div><div><canvas id="jmap" width="560" height="620"></canvas><h3>Chapters</h3><ul id="jchapters"></ul></div></div><p class="jfoot">E: story actions · O: open or close this journal</p></div>
+<div id="navmap" hidden><canvas id="navcv" width="760" height="820"></canvas><p id="navriddle"></p><small>Click or press E to close</small></div>
 <div id="map" hidden><div class="frame"><canvas id="bigmap" width="1024" height="1024" aria-label="World map"></canvas><div class="cap">Click a place to fast travel · M to close</div></div></div>
 <div id="title">
   <div class="tcard">
@@ -199,7 +223,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '22', CHAR_V = '22';
+const BUILD = '23', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -843,6 +867,7 @@ function vegetate(ch, cx, cz){
     const sl = snowLine(x, z);
     if (slope > 0.45){ if (u < 0.04 && near) add('rock', x, h, z, 0.8 + r()*2.2); continue; }
     if (h > sl - 20){ if (u < 0.015 && near) add('rock', x, h, z, 1 + r()*2.5); continue; }
+    if (Math.abs(x - HOME.x) < 36 && Math.abs(z - HOME.z) < 30) continue;
     const f = smoothstep(0, 0.22, forestN(x, z));
     const coast = coastZ(x) - z;
     if (coast < 450 && h < 30){ if (u < 0.09) add(near ? 'palm' : 'lowbroad', x, h, z, 0.85 + r()*0.4); else if (u < 0.13 && near) add('bush', x, h, z, 0.6 + r()*0.6); continue; }
@@ -936,7 +961,7 @@ function buildGrassTile(im, tx, tz){
   const r = rng(hash2(tx*31 + 7, tz*17 + 11)*4294967296), n = im.count;
   for (let k = 0; k < n; k++){
     const x = (tx + r())*GRASS.T, z = (tz + r())*GRASS.T, h = heightAt(x, z);
-    let ok = h > 2.5 && h < snowLine(x, z) - 140 && !(nearCity(x, z, 50) && Math.abs(h - CITY.h) < 1) && !inCorridor(x, z, 30) && !inAirfield(x, z, 12);
+    let ok = h > 2.5 && h < snowLine(x, z) - 140 && !(nearCity(x, z, 50) && Math.abs(h - CITY.h) < 1) && !inCorridor(x, z, 30) && !inAirfield(x, z, 12) && !(Math.abs(x - HOME.x) < 16 && Math.abs(z - HOME.z) < 13);
     if (ok){ const h2 = heightAt(x + 1.5, z), h3 = heightAt(x, z + 1.5); ok = Math.abs(h2 - h) < 1.1 && Math.abs(h3 - h) < 1.1; }
     if (ok && forestN(x, z) > 0.12 && r() < 0.5) ok = false;
     const s = ok ? 0.55 + r()*0.75 : 0;
@@ -2847,6 +2872,7 @@ const PLACES = [
   { n: 'Van Vihar Forest', x: -2600, z: -600 }, { n: 'Arabian Sea', x: 0, z: 5400 }, { n: 'Saraswati River', x: riverX(0) + 300, z: 0 }, { n: 'Himgiri Road station', x: hwX(HW_Z1) + 30, z: HW_Z1 - 150 },
 ];
 function regionName(x, z, h){
+  if (Math.abs(x - HOME.x) < 22 && Math.abs(z - HOME.z) < 18) return 'Rao Niwas · Sagar Nagar';
   const dc = Math.hypot(x - CITY.x, z - CITY.z);
   if (h < -1.5){ if (z > coastZ(x)) return 'Arabian Sea'; if (z > RIVER_Z0 && Math.abs(x - riverX(z)) < 120) return 'Saraswati River'; return 'Lake'; }
   if (dc < CITY.r) return 'Sagar Nagar';
@@ -2875,6 +2901,7 @@ function drawMini(){
   const z = scale/k*0.62; mctx.scale(z, z);
   mctx.imageSmoothingEnabled = true; mctx.drawImage(mapCanvas, -W2M(p.x), -W2M(p.z));
   mctx.restore();
+  if (STORY.ready) drawStoryMini(mctx, S, R, z);
   mctx.save(); mctx.translate(R, R);
   const rel = (player.mode === 'vehicle' ? player.veh.yaw : player.yaw) - cam.yaw;
   mctx.rotate(-rel); mctx.fillStyle = '#fff'; mctx.strokeStyle = '#111'; mctx.lineWidth = 3; mctx.beginPath(); mctx.moveTo(0, -14); mctx.lineTo(10, 11); mctx.lineTo(0, 5); mctx.lineTo(-10, 11); mctx.closePath(); mctx.stroke(); mctx.fill();
@@ -2887,6 +2914,7 @@ function drawBigMap(){
   g.drawImage(mapCanvas, 0, 0, S, S);
   g.font = '700 22px Rajdhani, Arial'; g.textAlign = 'center';
   for (const pl of PLACES){ const x = W2M(pl.x)/MAPN*S, y = W2M(pl.z)/MAPN*S; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(pl.n.toUpperCase(), x + 1, y + 1); g.fillStyle = '#fff'; g.fillText(pl.n.toUpperCase(), x, y); }
+  if (STORY.ready) drawStoryBig(g, S);
   const px = W2M(player.pos.x)/MAPN*S, py = W2M(player.pos.z)/MAPN*S;
   g.fillStyle = '#ffb21a'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 9, 0, Math.PI*2); g.fill(); g.stroke();
 }
@@ -3895,6 +3923,8 @@ function updateMusic(dt){
 $('#rplay').addEventListener('click', () => toggleRadio());
 $('#mtoggle').addEventListener('click', e => { e.stopPropagation(); toggleRadio(); });
 $('#rtoggle').addEventListener('click', e => { e.stopPropagation(); toggleRain(); });
+$('#dlg').addEventListener('click', e => { e.stopPropagation(); if (STORY.dlgCur && !STORY.dlgCur.done) nextLine(); });
+$('#jclose').addEventListener('click', () => { $('#journal').hidden = true; });
 try { if (localStorage.getItem('bow_music') === '1') setTimeout(() => toggleRadio(true), 0); } catch (e) {}
 $('#rnext').addEventListener('click', () => setTrack(MUSIC.idx + 1));
 $('#rprev').addEventListener('click', () => setTrack(MUSIC.idx - 1));
@@ -3910,6 +3940,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyG'){ const A = player.mode === 'foot' && nearestAgent(); if (A) openChat(A); else toast('Nobody close enough to chat', 'Walk up to someone and press G.', 1600); }
   else if (e.code === 'KeyR') toggleRadio();
   else if (e.code === 'KeyU') toggleRain();
+  else if (e.code === 'KeyE' && !(player.mode === 'vehicle' && player.veh && player.veh.kind === 'plane')) storyKey();
+  else if (e.code === 'KeyO') toggleJournal();
   else if (e.code === 'F3'){ e.preventDefault(); toggleProf(); }
   else if (e.code === 'KeyV' && player.mode === 'foot') switchHero(1);
   else if (e.code === 'KeyB'){ if (MUSIC.on) setTrack(MUSIC.idx + 1); }
@@ -4087,7 +4119,7 @@ function frame(now){
     PT('Flights', () => updateFlights(dt, t));
     PT('Sea', () => updateSea(dt, t));
     PT('Rail', () => updateRail(dt, t));
-    PT('Life', () => updateLife(dt, t)); PT('Music', () => updateMusic(dt));
+    PT('Life', () => updateLife(dt, t)); PT('Story', () => updateStory(dt, t)); PT('Music', () => updateMusic(dt));
     PT('Traffic', () => updateTraffic(dt, p.x, p.z)); PT('Walkers', () => updateWalkers(dt, t, p.x, p.z)); PT('Animals', () => updateAnimals(dt, t, p.x, p.z)); PT('Birds', () => updateBirds(dt, t, p.x, p.z)); PT('Marine', () => updateMarine(dt, t, p.x, p.z, camera.position.y));
     if (CG.flag) CG.flag.rotation.y = Math.sin(t*2.2)*0.25;
     CITYM.t -= dt; if (CITYM.t <= 0){ CITYM.t = 0.15; updateCityLOD(camera.position.x, camera.position.z); updatePropsLOD(camera.position.x, camera.position.z); for (const m of CITYM.glow) m.emissiveIntensity = U.night.value*3; for (const m of PROPS.adMats) m.emissiveIntensity = U.night.value*0.6; }
@@ -4124,10 +4156,528 @@ function updateHUD(){
   $('#hp i').style.width = clamp(p.health, 0, 100) + '%'; $('#st i').style.width = clamp(p.stamina, 0, 100) + '%';
   if (p.veh){ const v = p.veh; $('#vspd').textContent = Math.round(v.speed*3.6); $('#vextra').textContent = v.kind === 'plane' ? `ALT ${Math.round(v.pos.y)} m · THR ${Math.round(v.throttle*100)}%` : v.kind === 'heli' ? `ALT ${Math.round(v.pos.y)} m` : ''; }
   let pr = '';
-  if (p.mode === 'foot' || p.mode === 'swim'){ const v = nearestVehicle(); if (v) pr = `<kbd>F</kbd>Enter ${v.spec.name}`; else if (nearTrain()) pr = `<kbd>F</kbd>Board the train`; else pr = flightPrompt() || ferryPrompt() || transitPrompt() || (LIFE.ready && p.mode === 'foot' && nearestAgent() ? `<kbd>G</kbd>Chat with ${nearestAgent().name}` : ''); } else if (p.mode === 'transit' && RL.ride && RL.ride.state === 'stop') pr = `<kbd>F</kbd>Get off at ${RL.ride.cars ? stopName(RL.ride.s) : RL.bstopNames[RL.ride.si]}`; else if (p.mode === 'ferry' && MAR.ride && MAR.ride.state === 'sail') pr = `<kbd>F</kbd>${MAR.ride.skip ? 'Normal speed' : 'Fast forward to the wharf'}`;
+  if (STORY.prompt) pr = STORY.prompt;
+  else if (p.mode === 'foot' || p.mode === 'swim'){ const v = nearestVehicle(); if (v) pr = `<kbd>F</kbd>Enter ${v.spec.name}`; else if (nearTrain()) pr = `<kbd>F</kbd>Board the train`; else pr = flightPrompt() || ferryPrompt() || transitPrompt() || (LIFE.ready && p.mode === 'foot' && nearestAgent() ? `<kbd>G</kbd>Chat with ${nearestAgent().name}` : ''); } else if (p.mode === 'transit' && RL.ride && RL.ride.state === 'stop') pr = `<kbd>F</kbd>Get off at ${RL.ride.cars ? stopName(RL.ride.s) : RL.bstopNames[RL.ride.si]}`; else if (p.mode === 'ferry' && MAR.ride && MAR.ride.state === 'sail') pr = `<kbd>F</kbd>${MAR.ride.skip ? 'Normal speed' : 'Fast forward to the wharf'}`;
   else if (p.mode === 'train') pr = TRAIN.state === 'stop' ? `<kbd>F</kbd>Get off at ${TRAIN.s < 100 ? 'Sagar Nagar Jn' : 'Himgiri Road'}` : `<kbd>F</kbd>Jump off`;
   const pe = $('#prompt'); if (pr){ if (pe.innerHTML !== pr) pe.innerHTML = pr; pe.hidden = false; } else pe.hidden = true;
   drawMini();
+}
+
+/* ================= story: The Navratna Map ================= */
+// Kabir Rao's home, "Rao Niwas", a red-tiled Konkan house on the western edge of Sagar Nagar (door faces east to the city).
+const HOME = { x: -415, z: 2300, h: 9.0 };
+FLATS.push({ x: HOME.x, hx: 17, z0: HOME.z - 14, z1: HOME.z + 14, h: HOME.h, blend: 30 });
+const HL = (lx, lz) => [HOME.x + lx, HOME.z + lz];             // house-local to world
+const HFLOOR = HOME.h + 0.25;   // low enough to step onto (collision ignores ledges under 0.3 m)
+const BED = HL(-9.6, -3.0), TRUNK = HL(-10.2, 3.6), WARDROBE = HL(-6.9, -4.3), DOOR = HL(-1, 0), GATE = HL(15, 0);
+const LANE_END = [-283, 2297];
+const insideHome = (x, z) => x > HOME.x - 11 && x < HOME.x - 1 && Math.abs(z - HOME.z) < 5;
+const HOMEV = {};
+function buildHome(){
+  const g = new THREE.Group(); g.name = 'RaoNiwas';
+  const M = {
+    plinth: std({ color: 0x7a4a33, roughness: 0.9, map: detailTex }),
+    wall: std({ color: 0xead9b0, roughness: 0.92, map: detailTex }),
+    dado: std({ color: 0x9c4f33, roughness: 0.9 }),
+    floor: std({ color: 0x8e3b2a, roughness: 0.35 }),
+    wood: std({ color: 0x6b4423, roughness: 0.7 }),
+    blue: std({ color: 0x2f6fa8, roughness: 0.6 }),
+    tile: std({ color: 0xffffff, roughness: 0.8, map: canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#a8492b'; x.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++){ const y = r*32, xx = c*32 + (r % 2)*16; const gr = x.createLinearGradient(0, y, 0, y + 32); gr.addColorStop(0, '#c4623a'); gr.addColorStop(1, '#7e3320'); x.fillStyle = gr; x.beginPath(); x.ellipse(xx + 16, y + 18, 15, 16, 0, Math.PI, 0); x.fill(); } }, true) }),
+    laterite: std({ color: 0xa0502f, roughness: 0.95, map: detailTex }),
+    white: std({ color: 0xf4f1e8, roughness: 0.8 }),
+    cloth: std({ color: 0x2f6f9f, roughness: 0.9 }), sheet: std({ color: 0xf3efe6, roughness: 0.9 }),
+    brass: std({ color: 0xc9a24a, roughness: 0.35, metalness: 0.8 }), trunk: std({ color: 0x3c5a4a, roughness: 0.6, metalness: 0.3 }),
+    green: std({ color: 0x3f7a2a, roughness: 0.9 })
+  };
+  const box = (w, h, d, m, lx, ly, lz, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(HOME.x + lx, ly, HOME.z + lz); o.rotation.y = ry; o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  const solid = (lx0, lz0, lx1, lz1, top) => addBox(HOME.x + lx0, HOME.z + lz0, HOME.x + lx1, HOME.z + lz1, top, 'home');
+  const F = HFLOOR, WH = 3.1, T = 0.25;
+  // plinth and verandah floor (walkable)
+  box(10.6, 0.25, 10.6, M.plinth, -6, HOME.h + 0.125, 0); box(10.2, 0.04, 10.2, M.floor, -6, F + 0.02, 0);
+  box(2.8, 0.25, 10.6, M.plinth, 0.6, HOME.h + 0.125, 0); box(2.6, 0.04, 10.2, M.floor, 0.6, F + 0.02, 0);
+  solid(-11.3, -5.3, 2, 5.3, F);
+  // walls with a front door, a bedroom partition with a doorway, and windows (visual)
+  const wall = (lx0, lz0, lx1, lz1) => { const w = Math.max(T, lx1 - lx0), d = Math.max(T, lz1 - lz0); box(w, WH, d, M.wall, (lx0 + lx1)/2, F + WH/2, (lz0 + lz1)/2); box(w + 0.02, 0.7, d + 0.02, M.dado, (lx0 + lx1)/2, F + 0.35, (lz0 + lz1)/2); solid(lx0, lz0, lx1, lz1, F + WH); };
+  wall(-11.25, -5.25, -11, 5.25);                 // back (west)
+  wall(-11.25, -5.25, -0.75, -5); wall(-11.25, 5, -0.75, 5.25);   // sides
+  wall(-1, -5.25, -0.75, -0.8); wall(-1, 0.8, -0.75, 5.25);       // front with a door
+  box(0.26, 0.8, 1.6, M.wall, -0.88, F + WH - 0.4, 0);            // over the door
+  wall(-6.1, -5, -5.85, -1.4); wall(-6.1, 1.4, -5.85, 5);         // bedroom partition
+  // door leaves and window shutters in Konkan blue
+  box(0.08, 2.2, 0.75, M.blue, -0.6, F + 1.1, -1.15, 0.5); box(0.08, 2.2, 0.75, M.blue, -0.6, F + 1.1, 1.15, -0.5);
+  for (const [lx, lz, ry] of [[-0.7, -3, 0], [-0.7, 3, 0], [-8.5, -5.35, Math.PI/2], [-3.5, -5.35, Math.PI/2], [-8.5, 5.35, Math.PI/2], [-3.5, 5.35, Math.PI/2], [-11.35, 0, 0]]){
+    box(0.06, 1.2, 1.3, std({ color: 0x1a2a33, roughness: 0.3 }), lx, F + 1.6, lz, ry);
+    for (const s of [-1, 1]) box(0.06, 1.25, 0.62, M.blue, lx + (ry ? s*0.95 : 0.06), F + 1.6, lz + (ry ? 0.06 : s*0.95), ry);
+  }
+  // hipped Mangalore-tile roof (hidden while you are indoors) and a lean-to over the verandah
+  const roof = new THREE.Group(); g.add(roof); HOMEV.roof = roof;
+  const hip = new THREE.Mesh(new THREE.ConeGeometry(8.6, 3.4, 4, 1), M.tile); hip.rotation.y = Math.PI/4; hip.scale.set(1, 1, 1); hip.position.set(HOME.x - 6, F + WH + 1.7, HOME.z); hip.castShadow = true; roof.add(hip);
+  const eave = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.18, 12.2), M.wood); eave.position.set(HOME.x - 6, F + WH + 0.05, HOME.z); roof.add(eave);
+  const lean = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 11.6), M.tile); lean.position.set(HOME.x + 0.75, F + WH - 0.5, HOME.z); lean.rotation.z = -0.32; lean.castShadow = true; g.add(lean);
+  for (const lz of [-4.6, -1.6, 1.6, 4.6]){ box(0.22, WH - 0.4, 0.22, M.wood, 1.9, F + (WH - 0.4)/2, lz); }
+  // inside: bed, Dadaji's trunk, wardrobe, study desk with books, Aaji's diwan, a framed photo
+  box(1.2, 0.45, 2.1, M.wood, -9.6, F + 0.25, -3.0); box(1.1, 0.16, 2.0, M.sheet, -9.6, F + 0.55, -3.0); box(1.12, 0.06, 1.2, M.cloth, -9.6, F + 0.64, -2.6); box(0.7, 0.14, 0.4, M.white, -9.6, F + 0.68, -3.75);
+  box(1.0, 0.6, 0.6, M.trunk, -10.2, F + 0.3, 3.6); box(1.04, 0.06, 0.64, M.brass, -10.2, F + 0.45, 3.6); box(1.04, 0.06, 0.64, M.brass, -10.2, F + 0.15, 3.6);
+  box(1.2, 2.1, 0.6, M.wood, -6.9, F + 1.05, -4.55);
+  box(1.4, 0.06, 0.7, M.wood, -9.9, F + 0.78, 0.6); for (const [dx, dz] of [[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]]) box(0.06, 0.76, 0.06, M.wood, -9.9 + dx, F + 0.38, 0.6 + dz);
+  for (let i = 0; i < 4; i++) box(0.22, 0.05, 0.3, std({ color: [0xb03030, 0x2f6f9f, 0xe0b040, 0x3a7a3a][i], roughness: 0.8 }), -10.2 + i*0.25, F + 0.83 + i*0.05, 0.6);
+  box(2.2, 0.4, 0.8, M.wood, -3.5, F + 0.2, 4.3); box(2.1, 0.12, 0.75, std({ color: 0x9c2f3f, roughness: 0.9 }), -3.5, F + 0.46, 4.3);
+  const photo = box(0.04, 0.6, 0.45, M.wood, -5.75, F + 1.9, 2.6); photo.material = std({ map: canvasTex(64, 80, (x, w, h) => { x.fillStyle = '#6b4423'; x.fillRect(0, 0, w, h); x.fillStyle = '#d8c9a8'; x.fillRect(6, 6, w - 12, h - 12); x.fillStyle = '#5a4636'; x.beginPath(); x.arc(32, 32, 12, 0, 7); x.fill(); x.fillRect(18, 44, 28, 26); x.fillStyle = '#eee'; x.fillRect(22, 26, 20, 4); }) });
+  // yard: compound wall with a gate, tulsi planter, coconut palms, a swing, rangoli, and a nameplate
+  const cw = (lx0, lz0, lx1, lz1) => { const w = Math.max(0.3, lx1 - lx0), d = Math.max(0.3, lz1 - lz0); box(w, 1.25, d, M.laterite, (lx0 + lx1)/2, HOME.h + 0.62, (lz0 + lz1)/2); box(w + 0.06, 0.1, d + 0.06, M.white, (lx0 + lx1)/2, HOME.h + 1.3, (lz0 + lz1)/2); solid(lx0, lz0, lx1, lz1, HOME.h + 1.3); };
+  cw(-15, -12.15, 15, -11.85); cw(-15, 11.85, 15, 12.15); cw(-15.15, -12, -14.85, 12); cw(14.85, -12, 15.15, -2.2); cw(14.85, 2.2, 15.15, 12);
+  for (const s of [-1, 1]) box(0.5, 1.8, 0.5, M.white, 15, HOME.h + 0.9, s*2.35);
+  const plate = box(0.06, 0.4, 1.4, M.white, 15.2, HOME.h + 1.5, -2.35); plate.material = std({ map: canvasTex(256, 72, (x, w, h) => { x.fillStyle = '#1d3a5f'; x.fillRect(0, 0, w, h); x.fillStyle = '#f5e6b8'; x.font = '700 30px Rajdhani, Arial'; x.textAlign = 'center'; x.fillText('राव निवास · RAO NIWAS', w/2, 46); }) }); 
+  box(0.9, 0.9, 0.9, M.white, 6, HOME.h + 0.45, 0); const tulsi = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M.green); tulsi.position.set(HOME.x + 6, HOME.h + 1.2, HOME.z); g.add(tulsi);
+  const rang = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (x, w, h) => { const cols = ['#e63946', '#f4a261', '#2a9d8f', '#e9c46a', '#ffffff']; for (let r = 5; r > 0; r--){ x.fillStyle = cols[r - 1]; x.beginPath(); for (let k = 0; k < 16; k++){ const a = k/16*Math.PI*2, rr = (r*12) + (k % 2 ? 0 : 6); x.lineTo(64 + Math.cos(a)*rr, 64 + Math.sin(a)*rr); } x.fill(); } }) }));
+  rang.rotation.x = -Math.PI/2; rang.position.set(HOME.x + 2.6, HOME.h + 0.03, HOME.z); g.add(rang);
+  for (const [lx, lz, s] of [[10, -9, 1.1], [12, 8, 0.95], [-13, -9.5, 1.2], [-13, 9, 1]]){ const p = new THREE.Mesh(VG.palm, vegMat2); p.position.set(HOME.x + lx, HOME.h - 0.1, HOME.z + lz); p.scale.setScalar(s); p.rotation.y = lx*0.7; p.castShadow = true; g.add(p); }
+  box(0.12, 2.4, 0.12, M.wood, 1.2, F + 1.2, -3.3); box(0.12, 2.4, 0.12, M.wood, 1.2, F + 1.2, -1.7); box(0.5, 0.06, 1.4, M.wood, 1.2, F + 0.55, -2.5);
+  // a dirt lane to the city road
+  const pts = []; for (let x = GATE[0]; x <= LANE_END[0]; x += 6) pts.push(x);
+  const lg = new THREE.BufferGeometry(), pos = [], idx = [];
+  pts.forEach((x, i) => { const z = lerp(HOME.z, LANE_END[1], (x - GATE[0])/(LANE_END[0] - GATE[0])); for (const s of [-1.8, 1.8]) pos.push(x, groundAt(x, z + s) + 0.06, z + s); if (i){ const a = (i - 1)*2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); lg.setIndex(idx); lg.computeVertexNormals();
+  const lane = new THREE.Mesh(lg, std({ color: 0x8f6f4a, roughness: 1, map: detailTex })); lane.receiveShadow = true; g.add(lane);
+  scene.add(g); HOMEV.g = g;
+  new Vehicle('moto', HOME.x + 9, HOME.z - 6, Math.PI/2, { color: 0x2f6fa8 });
+  new Vehicle('cycle', HOME.x + 9, HOME.z + 6, Math.PI/2);
+}
+
+// ---------- characters of the story ----------
+const CAST = {
+  aaji:   { name: 'Aaji', look: { female: true, sari: true, skin: 0xc8916c, hair: 0xb8b4ac, top: 0x2f7a5a, bottom: 0xe8d9b5, dupatta: 0x2f7a5a, bindi: true }, voice: 'airy' },
+  kabir:  { name: 'Kabir', voice: 'glassy' },
+  shanti: { name: 'Shanti Aunty', look: { female: true, sari: true, skin: 0xb98560, top: 0xc0392b, bottom: 0xf2e6cf, dupatta: 0xf5b82e, bindi: true }, voice: 'airy' },
+  pinky:  { name: 'Pinky', look: { female: true, skin: 0xc89070, hair: 0x1a1210, top: 0xf3c623, bottom: 0x3b5ba5, shoes: 0xe8e8e8 }, voice: 'airy' },
+  chacha: { name: 'Vinod Chacha', look: { skin: 0xa8714a, hair: 0x15100e, top: 0xb08d57, bottom: 0x5a4a3a, sleeve: 'short' }, voice: 'rounded' },
+  post:   { name: 'Postman Dagdu', look: { skin: 0x9c6a48, hair: 0x2a1d14, top: 0xc8b27a, bottom: 0xc8b27a, sleeve: 'short' }, voice: 'rounded' },
+  bunty:  { name: 'Bunty', look: { skin: 0xa0704f, hair: 0x15100e, top: 0xc0392b, bottom: 0x22252a }, voice: 'rounded' },
+  meera:  { name: 'Inspector Meera', look: { female: true, skin: 0xb07c5a, hair: 0x15100e, top: 0x8b7a4f, bottom: 0x8b7a4f, sleeve: 'long', shoes: 0x2a1d14 }, voice: 'buttery' },
+  guard:  { name: 'Guard', look: { skin: 0x9c6a48, hair: 0x15100e, top: 0x1b1b1f, bottom: 0x2b2b30, sleeve: 'long' }, voice: 'rounded' }
+};
+const STORY = { done: new Set(), cur: null, npcs: {}, waits: [], prompt: '', keyE: false, dlg: [], dlgT: 0, marks: [], beacon: null, objective: '', timer: null, flash: 0, ready: false, money: null };
+try { const s = JSON.parse(localStorage.getItem('bow-story') || '{}'); for (const k of s.done || []) STORY.done.add(k); if (s.money != null) STORY.money = s.money; } catch (e) {}
+function saveStory(){ try { localStorage.setItem('bow-story', JSON.stringify({ done: [...STORY.done], money: Math.round(player.money) })); } catch (e) {} }
+
+function spawnNpc(key, x, z, yaw = 0, who = key){
+  let N = STORY.npcs[key];
+  if (!N){
+    const c = CAST[who]; const h = makeHuman(Object.assign({}, c.look));
+    h.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(h);
+    N = STORY.npcs[key] = { key, who, h, pos: V3(), yaw, act: 'idle', path: null, speed: 0, run: 4.2, walk: 1.5, ride: null };
+  }
+  N.pos.set(x, groundAtY(x, z, 1e4), z); N.yaw = yaw; N.path = null; N.act = 'idle'; N.h.visible = true; N.shown = true;
+  return N;
+}
+function hideNpc(key){ const N = STORY.npcs[key]; if (N){ N.h.visible = false; N.shown = false; N.path = null; } }
+function walkTo(N, pts, run){ N.path = pts.map(p => V3(p[0], 0, p[1])); N.speed = run ? N.run : N.walk; }
+function faceTo(N, x, z){ N.yaw = Math.atan2(x - N.pos.x, z - N.pos.z); }
+function updateNpcs(dt, t){
+  for (const N of Object.values(STORY.npcs)){
+    if (!N.shown) continue;
+    if (N.ride) continue;
+    let mode = N.act, sp = 0;
+    if (N.path && N.path.length){
+      const tg = N.path[0], dx = tg.x - N.pos.x, dz = tg.z - N.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.4) N.path.shift();
+      else { const st = Math.min(d, N.speed*dt); N.pos.x += dx/d*st; N.pos.z += dz/d*st; N.yaw = lerpAngle(N.yaw, Math.atan2(dx, dz), 1 - Math.exp(-10*dt)); mode = 'walk'; sp = N.speed; }
+      N.pos.y = groundAtY(N.pos.x, N.pos.z, N.pos.y + 1);
+    }
+    N.h.position.copy(N.pos); N.h.rotation.set(0, N.yaw, 0);
+    animHuman(N.h, mode, sp, dt, t); animFace(N.h, STORY.talking === N.key ? 'talk' : mode, dt, t);
+  }
+}
+
+// ---------- waits: mission scripts are async functions that await these ----------
+class Abort extends Error {} class Fail extends Error {}
+function waitFor(check){ return new Promise((res, rej) => STORY.waits.push({ check, res, rej })); }
+function abortWaits(err){ const w = STORY.waits.splice(0); for (const x of w) x.rej(err); }
+const sleepS = s => { let t = 0; return waitFor(dt => (t += dt) >= s); };
+const pDist = (x, z) => Math.hypot(player.pos.x - x, player.pos.z - z);
+
+// dialogue box (auto-advances; E or a click skips ahead)
+function sayLines(lines){
+  return new Promise(res => { STORY.dlg.push(...lines.map(l => ({ who: l[0], text: l[1], sub: l[2] }))); STORY.dlg.push({ done: res }); if (!STORY.dlgCur) nextLine(); });
+}
+function nextLine(){
+  const L = STORY.dlg.shift(); STORY.dlgCur = L || null; const box = $('#dlg');
+  if (!L){ box.hidden = true; STORY.talking = null; return; }
+  if (L.done){ STORY.dlgCur = null; box.hidden = true; STORY.talking = null; L.done(); if (STORY.dlg.length) nextLine(); return; }
+  const c = Object.values(CAST).find(c => c.name === L.who) || {};
+  $('#dwho').textContent = L.who; $('#dtx').textContent = L.text; $('#dsub').textContent = L.sub || ''; box.hidden = false;
+  STORY.talking = Object.keys(CAST).find(k => CAST[k].name === L.who) || null;
+  STORY.dlgT = clamp(1.6 + L.text.length*0.055 + (L.sub ? L.sub.length*0.02 : 0), 2.4, 9);
+  if (LIFE.tts && LIFE.voice) LIFE.tts.speak(L.text, { voice: c.voice || 'buttery' }).catch(() => {});
+}
+function objective(text){ STORY.objective = text; $('#mtext').textContent = text; $('#mobj').hidden = !text; }
+function waypoint(x, z, label){ STORY.wp = x == null ? null : { x, z, label }; }
+function timerStart(sec, why){ STORY.timer = { left: sec, why }; }
+function timerStop(){ STORY.timer = null; $('#mtimer').textContent = ''; }
+async function reach(x, z, r, label, opts = {}){
+  waypoint(x, z, label); if (label) objective(label);
+  await waitFor(() => {
+    if (opts.vehicle && player.mode !== 'vehicle') return false;
+    if (opts.foot && player.mode !== 'foot') return false;
+    return pDist(x, z) < r;
+  });
+  waypoint(null);
+}
+async function useAt(x, z, r, prompt, label){
+  waypoint(x, z, label); if (label) objective(label);
+  await waitFor(() => { const near = pDist(x, z) < r && player.mode === 'foot'; STORY.promptReq = near ? prompt : STORY.promptReq === prompt ? '' : STORY.promptReq; if (near && STORY.keyE){ STORY.keyE = false; return true; } return false; });
+  STORY.promptReq = ''; waypoint(null);
+}
+const talkTo = (key, label) => { const N = STORY.npcs[key]; return useAt(N.pos.x, N.pos.z, 2.6, `<kbd>E</kbd>Talk to ${CAST[N.who].name}`, label); };
+async function enterAnyVehicle(label){ objective(label); await waitFor(() => player.mode === 'vehicle'); }
+function setClock(h){ W.time = h; }
+function tpTo(x, z){ teleport(x, z); player.pos.y = groundAtY(x, z, 1e4) + 0.05; player.obj.position.copy(player.pos); }
+async function fadeTo(fn, text){
+  const f = $('#fade'); f.textContent = text || ''; f.classList.add('on'); await sleepS(0.9); fn && fn(); await sleepS(0.6); f.classList.remove('on'); await sleepS(0.5);
+}
+function banner(t1, t2, ms = 3200, cls = ''){ const b = $('#mbig'); b.className = cls; b.querySelector('.t1').textContent = t1; b.querySelector('.t2').textContent = t2 || ''; b.hidden = false; clearTimeout(banner.h); banner.h = setTimeout(() => b.hidden = true, ms); }
+
+// ---------- missions ----------
+const SHOP = [-120, 2286], STALL = [276, 2308], BUSSTAND = [1690, 1626];
+const RX = k => -393 + 110*k, RZ = k => 1307 + 110*k;
+const CHASE_ROUTE = [[1, 9], [5, 9], [5, 6], [8, 6], [8, 4], [11, 4], [11, 8], [13, 8], [13, 11], [9, 11], [9, 12], [4, 12], [4, 10], [2, 10], [2, 9]].map(([i, j]) => [RX(i), RZ(j)]);
+const YARD = { gate: [PORT.x, PORT.z0 - 6], crates: [[PORT.x - 180, PORT.qz - 102], [PORT.x + 20, PORT.qz - 150], [PORT.x + 180, PORT.qz - 102]] };
+const MISSIONS = [
+  { id: 'p1', ch: 'Prologue', title: 'Monsoon Morning', giver: null, reward: 300, blurb: 'Aaji sends Kabir out for milk and pav, and to meet Pinky at the chai stall.', run: missionP1 },
+  { id: 'p2', ch: 'Prologue', title: "Chacha's Tiffin", giver: 'aaji', after: 'p1', reward: 400, blurb: 'Race the tiffin to Vinod Chacha at Sagar Nagar East before his bus leaves.', run: missionP2 },
+  { id: 'p3', ch: 'Prologue', title: 'The Parcel', giver: 'post', after: 'p2', reward: 600, blurb: "A parcel from Dadaji arrives from Agra, and a biker snatches it. Chase him down.", run: missionP3 },
+  { id: 'p4', ch: 'Prologue', title: 'Night at the Port', giver: 'pinky', after: 'p3', reward: 1000, blurb: "Sneak into Konkan Bandar's container yard and photograph Malhotra's crates.", run: missionP4 },
+  { id: 'p5', ch: 'Prologue', title: "Dadaji's Map", giver: 'trunk', after: 'p4', reward: 1500, blurb: 'Show Inspector Meera the photos and open Dadaji\'s trunk with the brass key.', run: missionP5 }
+];
+const CHAPTERS = [
+  { n: 'Prologue', t: 'Monsoon Morning', where: 'Sagar Nagar & Konkan Bandar', gem: 'Dadaji\'s map', open: true },
+  { n: 'Chapter 1', t: 'The Moonlit Tomb', where: 'Agra', gem: 'Moti, the pearl', ll: [78.01, 27.18] },
+  { n: 'Chapter 2', t: 'Flutes of Braj', where: 'Vrindavan & Mathura (Prem Mandir)', gem: 'Panna, the emerald', ll: [77.70, 27.58] },
+  { n: 'Chapter 3', t: 'City of Winds', where: 'Jaipur', gem: 'Manik, the ruby', ll: [75.79, 26.91] },
+  { n: 'Chapter 4', t: 'The Eternal Flame', where: 'Banaras & Bihar', gem: 'Pukhraj, the yellow sapphire', ll: [82.97, 25.32] },
+  { n: 'Chapter 5', t: 'Clouds and Pines', where: 'Shimla, Mussoorie & Uttarakhand', gem: 'Heera, the diamond', ll: [78.07, 30.46] },
+  { n: 'Chapter 6', t: 'Roof of the World', where: 'Jammu, Kashmir & Ladakh', gem: 'Neelam, the blue sapphire', ll: [77.58, 34.15] },
+  { n: 'Chapter 7', t: 'Tea and Clouds', where: 'Darjeeling, Meghalaya & the North-East', gem: 'Lehsunia, the cat\'s eye', ll: [88.26, 27.04] },
+  { n: 'Chapter 8', t: 'Sands of Gold', where: 'Udaipur & Jaisalmer', gem: 'Gomed, the hessonite', ll: [70.92, 26.91] },
+  { n: 'Chapter 9', t: 'Silk and Sea', where: 'Bangalore, South India & Rameswaram', gem: 'Moonga, the coral', ll: [79.31, 9.29] },
+  { n: 'Finale', t: 'The Sea Empress', where: 'Konkan Bandar Port', gem: 'Dadaji', ll: [73.3, 17.0] }
+];
+const ARC = [
+  'Kabir Rao, twelve, lives with his grandmother Aaji in Rao Niwas, a red-tiled house at the edge of Sagar Nagar. His grandfather, the archaeologist Professor Ramnath Rao, vanished two years ago.',
+  'Centuries ago a guild of craftsmen hid nine relics, the Navratna, across India, each guarded by a riddle. Dadaji found the guild\'s map. So did Sikandar Malhotra, a smooth antiques dealer whose "Malhotra Heritage Exports" ships stolen heritage out of Konkan Bandar port with his gang, the Kaala Haath.',
+  'With his best friend Pinky and her drone Chhotu, and Inspector Meera Deshpande, the one honest officer who believes him, Kabir must find each relic before Malhotra does, from the Taj Mahal to Rameswaram, and bring Dadaji home.'
+];
+const isAvail = M => !STORY.done.has(M.id) && (!M.after || STORY.done.has(M.after));
+const nextMission = () => MISSIONS.find(isAvail);
+
+async function startMission(M, cp = 0){
+  if (STORY.cur) return;
+  STORY.cur = M; M.cp = cp; STORY.failMsg = ''; STORY.spotted = false; STORY.caught = false;
+  $('#mtitle').textContent = `${M.ch} · ${M.title}`;
+  if (!cp) banner(M.title.toUpperCase(), M.ch, 2600, 'start');
+  try {
+    await M.run(cp);
+    STORY.done.add(M.id); player.money += M.reward; updateWallet(); saveStory();
+    banner('MISSION PASSED', `+ ₹${M.reward.toLocaleString('en-IN')}`, 3600, 'pass');
+  } catch (e){
+    if (!(e instanceof Abort)){ console.warn(e); banner('MISSION FAILED', e.message || '', 3800, 'fail'); STORY.retry = M; toast('Press E to retry', `${M.title}, from the last checkpoint`, 6000); }
+  }
+  cleanupMission(); STORY.cur = null;
+}
+function cleanupMission(){
+  abortWaits(new Abort()); objective(''); waypoint(null); timerStop(); STORY.promptReq = ''; STORY.photo = null; STORY.guards = null; STORY.chase = null; STORY.items = null;
+  for (const k of ['bunty', 'guard0', 'guard1', 'guard2', 'guard3']) hideNpc(k);
+  if (STORY.bike){ STORY.bike.g.visible = false; }
+  if (STORY.crates) for (const c of STORY.crates) c.visible = false;
+  STORY.dlg.length = 0; STORY.dlgCur = null; $('#dlg').hidden = true;
+  placeCast();
+}
+function checkpoint(n){ if (STORY.cur) STORY.cur.cp = n; }
+function failIf(cond, msg){ if (cond) throw new Fail(msg); }
+
+// Prologue 1
+async function missionP1(){
+  spawnNpc('aaji', HL(-3.2, 2.2)[0], HL(-3.2, 2.2)[1], -Math.PI/2);
+  setClock(7.1);
+  await sayLines([['Aaji', 'Kabir! Uth ja beta, saat baj gaye!', 'Kabir! Wake up, son, it is past seven!'], ['Kabir', 'Bas paanch minute, Aaji…', 'Just five more minutes, Aaji…'],
+    ['Aaji', 'The milkman never came. Go to Shanti Stores for milk and pav, and take Pinky her tiffin. She is waiting at the chai stall.'], ['Kabir', 'Okay okay, going!']]);
+  spawnNpc('shanti', SHOP[0], SHOP[1] - 1.6, 0);
+  await reach(SHOP[0], SHOP[1] + 3, 6, 'Walk to Shanti Stores on the main road');
+  await talkTo('shanti', 'Talk to Shanti Aunty');
+  await sayLines([['Shanti Aunty', 'Arre Kabir! Milk and pav for Aaji? Here, and a Parle-G for you.'], ['Shanti Aunty', 'Listen beta… a man in a white suit came asking about your Dadaji\'s house. Very polite. Too polite.', 'I did not like him.'], ['Kabir', 'A white suit? In this rain? Weird.']]);
+  spawnNpc('pinky', STALL[0] + 2, STALL[1] - 2, Math.PI);
+  await reach(STALL[0], STALL[1], 6, 'Take the tiffin to Pinky at the chai stall');
+  await talkTo('pinky', 'Talk to Pinky');
+  await sayLines([['Pinky', 'Finally! I was about to send Chhotu to find you.', 'Chhotu is her little drone.'], ['Kabir', 'Aaji\'s poha. Still warm.'], ['Pinky', 'Yum. Hey, did your Dadaji ever write again? My dad said the post office has something for "Prof. R. Rao".'], ['Kabir', 'Dadaji? He has been gone two years, Pinky…'], ['Pinky', 'Just saying. Go home, Aaji will be waiting.']]);
+  await useAt(DOOR[0] + 1.2, DOOR[1], 2.4, '<kbd>E</kbd>Give Aaji the milk', 'Go home to Aaji');
+  await sayLines([['Aaji', 'Shabaash. Now sit, eat something. Your Chacha forgot his tiffin again, that man…']]);
+}
+// Prologue 2
+function scooterAtHome(){ if (!vehicles.some(v => (v.type === 'moto' || v.type === 'cycle') && Math.hypot(v.pos.x - HOME.x - 9, v.pos.z - HOME.z) < 30)) new Vehicle('moto', HOME.x + 9, HOME.z - 6, Math.PI/2, { color: 0x2f6fa8 }); }
+async function missionP2(cp){
+  scooterAtHome();
+  spawnNpc('chacha', BUSSTAND[0] + 3, BUSSTAND[1], -Math.PI/2);
+  await sayLines([['Aaji', 'Kabir, run! Vinod Chacha left without his tiffin. He is at the Sagar Nagar East bus stand and his bus goes in four minutes.'], ['Kabir', 'I\'ll take the scooter!'], ['Aaji', 'Helmet! And slowly!', 'She knows he will not go slowly.']]);
+  await enterAnyVehicle('Get on the scooter or the cycle in the yard');
+  timerStart(240, 'Chacha\'s bus left without his tiffin.');
+  await reach(BUSSTAND[0], BUSSTAND[1], 18, 'Ride to the bus stand at Sagar Nagar East station');
+  timerStop();
+  await talkTo('chacha', 'Get off and give Chacha his tiffin');
+  await sayLines([['Vinod Chacha', 'Arre wah, my hero! Without Aaji\'s tiffin I would starve on that bus.'], ['Vinod Chacha', 'Kabir, one thing. Yesterday a man in a white suit asked me about Dadaji\'s old trunk. Said he was a "collector". Malhotra, his card said.'], ['Vinod Chacha', 'Don\'t tell Aaji, she will worry. But keep your eyes open, okay?'], ['Kabir', 'Malhotra… okay, Chacha.']]);
+  walkTo(STORY.npcs.chacha, [[BUSSTAND[0] + 12, BUSSTAND[1] - 4]]);
+}
+// Prologue 3
+async function missionP3(cp){
+  scooterAtHome();
+  const post = STORY.npcs.post, b = bikeRig();
+  if (cp < 1){
+    await sayLines([['Postman Dagdu', 'Speed post! For Professor Ramnath Rao, from Agra. Sign here, Kabir babu.'], ['Kabir', 'From Agra? Dadaji?!', 'The handwriting on the label is Dadaji\'s.']]);
+    // Bunty roars up the lane and snatches it
+    b.g.visible = true; placeBike(b, LANE_END[0] - 10, LANE_END[1], -Math.PI/2);
+    STORY.chase = { b, path: [GATE.slice(), [GATE[0] + 3, GATE[1] + 2]].map(p => V3(p[0], 0, p[1])), speed: 18, snatch: true };
+    await waitFor(() => !STORY.chase.path.length);
+    await sayLines([['Bunty', 'Thank you, chhotu! Malhotra saab sends his regards!'], ['Kabir', 'Hey! That\'s Dadaji\'s!']]);
+    checkpoint(1);
+  } else { b.g.visible = true; placeBike(b, GATE[0] + 3, GATE[1] + 2, Math.PI/2); }
+  // the chase
+  const route = [LANE_END, ...CHASE_ROUTE]; STORY.chase = { b, path: route.map(p => V3(p[0], 0, p[1])), loop: CHASE_ROUTE.map(p => V3(p[0], 0, p[1])), speed: 0, flee: true, close: 0, far: 0 };
+  objective('Get on the scooter and chase the thief!');
+  await waitFor(dt => { const C = STORY.chase, d = Math.hypot(player.pos.x - C.b.pos.x, player.pos.z - C.b.pos.z);
+    if (player.mode === 'vehicle') objective(`Catch the thief: stay right behind him (${Math.round(d)} m)`);
+    C.close = d < 7 && player.mode === 'vehicle' ? C.close + dt : Math.max(0, C.close - dt*0.5);
+    C.far = d > 220 ? C.far + dt : 0;
+    failIf(C.far > 8, 'The thief got away.');
+    return C.close > 2.2; });
+  // he crashes and runs, dropping the parcel
+  const C = STORY.chase; C.flee = false; C.speed = 0; const px = C.b.pos.x, pz = C.b.pos.z; C.b.g.rotation.z = 1.2; C.b.rider.visible = false;
+  const B = spawnNpc('bunty', px + 1.5, pz + 1.5, 0); walkTo(B, [[px + 30, pz + 30], [px + 80, pz + 40]], true);
+  await sayLines([['Bunty', 'Aaah! Keep your stupid parcel! Malhotra saab will get what he wants anyway!']]);
+  STORY.items = [{ x: px - 1.5, z: pz, mesh: parcelMesh(px - 1.5, pz) }];
+  await reach(px - 1.5, pz, 2.2, 'Pick up the parcel', { foot: true });
+  STORY.items[0].mesh.visible = false; STORY.items = null;
+  await sayLines([['Kabir', 'A brass key… and a note.'], ['Kabir', '"Kabir. Trust no one in a white suit. The map is in my trunk, under the false bottom. The first door opens where the moon bathes in marble. — Dadaji"', 'Dadaji is alive!'], ['Kabir', 'Pinky has to see this.']]);
+}
+// Prologue 4
+async function missionP4(cp){
+  const atGate = () => { setClock(21.4); tpTo(YARD.gate[0], YARD.gate[1] - 10); spawnNpc('pinky', YARD.gate[0] - 3, YARD.gate[1] - 12, 0); };
+  const makeGuards = () => [
+    guardAt('guard0', [[PORT.x - 240, PORT.qz - 95], [PORT.x - 60, PORT.qz - 95]]),
+    guardAt('guard1', [[PORT.x + 60, PORT.qz - 95], [PORT.x + 250, PORT.qz - 95]]),
+    guardAt('guard2', [[PORT.x - 150, PORT.qz - 157], [PORT.x + 170, PORT.qz - 157]]),
+    guardAt('guard3', [[PORT.x - 120, PORT.qz - 205], [PORT.x + 140, PORT.qz - 205]])
+  ];
+  if (cp < 1){
+    await sayLines([['Pinky', 'Chhotu followed your bike guy all the way to Konkan Bandar port. He went into the container yard. Crates stamped "Malhotra Heritage Exports".'], ['Kabir', 'Heritage exports? Dadaji\'s note said Malhotra wants the map…'], ['Pinky', 'Tonight. We get photos, we take them to the police. Chacha can drop us in his auto.'], ['Kabir', 'Deal.']]);
+    await fadeTo(atGate, 'That night, at Konkan Bandar port…');
+    checkpoint(1);
+  }
+  if (cp < 2){
+    if (cp === 1) atGate();
+    await sayLines([['Pinky', 'I\'ll stay here and watch the drone feed. Stay out of the guards\' torchlight. Find the three crates and snap them.', 'Press E near a crate to take a photo.']]);
+    const crates = showCrates(); STORY.photo = { got: new Set() }; STORY.guards = makeGuards();
+    objective('Photograph the three Malhotra crates (0/3) and stay out of the torchlight');
+    await waitFor(() => {
+      const P = STORY.photo; let near = null;
+      crates.forEach((c, i) => { if (!P.got.has(i) && pDist(c.position.x, c.position.z) < 13 && inViewOf(c.position)) near = i; });
+      STORY.promptReq = near != null ? '<kbd>E</kbd>Take a photo' : '';
+      if (near != null && STORY.keyE){ STORY.keyE = false; P.got.add(near); STORY.flash = 1; toast('Photo saved', `Crate ${P.got.size} of 3: MALHOTRA HERITAGE EXPORTS`, 1800); objective(`Photograph the three Malhotra crates (${P.got.size}/3) and stay out of the torchlight`); }
+      failIf(STORY.spotted, 'A guard spotted you.');
+      return P.got.size === 3;
+    });
+    STORY.promptReq = ''; checkpoint(2);
+  } else { setClock(21.4); spawnNpc('pinky', YARD.gate[0] - 3, YARD.gate[1] - 12, 0); showCrates(); STORY.guards = makeGuards(); const c = YARD.crates[2]; tpTo(c[0], c[1] - 8); }
+  // alarm: get out
+  await sayLines([['Guard', 'Kaun hai wahan?! Pakdo usse!', 'Who\'s there?! Catch him!'], ['Pinky', 'Kabir, RUN! Back to the gate!']]);
+  for (const G of STORY.guards) G.chase = true;
+  timerStart(45, 'The guards cornered you.'); waypoint(YARD.gate[0], YARD.gate[1] - 12, 'gate'); objective('Run back to the gate! Don\'t let the guards catch you');
+  await waitFor(() => { failIf(STORY.caught, 'The guards caught you.'); return pDist(YARD.gate[0], YARD.gate[1] - 12) < 7; });
+  waypoint(null); timerStop(); STORY.guards = null; for (const k of ['guard0', 'guard1', 'guard2', 'guard3']) hideNpc(k);
+  await fadeTo(() => { tpTo(HOME.x + 4, HOME.z); hideNpc('pinky'); }, 'Chacha\'s auto rattles back to Sagar Nagar…');
+  await sayLines([['Kabir', 'We have the photos. Tomorrow we show them to someone who can actually do something.']]);
+}
+// Prologue 5
+async function missionP5(){
+  await useAt(BED[0], BED[1], 2.2, '<kbd>E</kbd>Sleep', 'Go to bed');
+  await fadeTo(() => { setClock(8); player.health = 100; tpTo(BED[0] + 1.6, BED[1] + 0.4); }, 'The next morning…');
+  spawnNpc('meera', HL(-3, -1)[0], HL(-3, -1)[1], Math.PI/2);
+  await sayLines([['Aaji', 'Kabir, there is a police inspector here to see you. What have you done?!'], ['Inspector Meera', 'Nothing wrong, Aaji. Your grandson\'s friend sent me some interesting photos.', 'Inspector Meera Deshpande, Konkan Bandar police.']]);
+  await talkTo('meera', 'Talk to Inspector Meera');
+  await sayLines([['Inspector Meera', 'Malhotra Heritage Exports. I have been after Sikandar Malhotra for three years. Idols, manuscripts, temple bells. They vanish, and his ship, the Sea Empress, sails.'], ['Inspector Meera', 'Your photos help, but a judge needs more. Did your grandfather leave you anything?'], ['Kabir', 'A key. And a note about his trunk.']]);
+  await useAt(TRUNK[0] + 0.9, TRUNK[1], 2.2, '<kbd>E</kbd>Open Dadaji\'s trunk with the brass key', 'Open Dadaji\'s trunk in the bedroom');
+  await sayLines([['Kabir', 'Under the false bottom… here! A map. Nine marks across India.'], ['Inspector Meera', 'The Navratna. Nine relics of the Kaarigar guild. I thought it was a legend.']]);
+  await showNavMap(true);
+  await sayLines([['Kabir', '"Where the Yamuna gazes at white marble under the full moon, four minarets that never bow keep the first secret."'], ['Inspector Meera', 'The Taj Mahal. Agra.'], ['Aaji', 'If your Dadaji went to Agra, that is where you will find his trail. Go, beta. But you call me every night.'], ['Inspector Meera', 'And Malhotra will be watching. Be careful, Kabir.']]);
+  banner('CHAPTER 1 UNLOCKED', 'The Moonlit Tomb · Agra', 4200, 'pass');
+}
+
+// ---------- the thief's motorbike ----------
+function bikeRig(){
+  if (STORY.bike){ STORY.bike.g.visible = true; STORY.bike.rider.visible = true; STORY.bike.g.rotation.set(0, 0, 0); return STORY.bike; }
+  const b = buildFromModel('moto', 0x1b1b1f) || buildMoto(false); const rider = makeHuman(Object.assign({}, CAST.bunty.look)); b.g.add(rider);
+  rider.position.set(0, 0, 0); const seat = b.seat ? b.seat.clone() : V3(0, 0.31, -0.32); rider.position.copy(seat);
+  scene.add(b.g); STORY.bike = Object.assign(b, { rider, pos: V3(), yaw: 0 }); return STORY.bike;
+}
+function placeBike(b, x, z, yaw){ b.pos.set(x, groundAt(x, z), z); b.yaw = yaw; b.g.position.copy(b.pos); b.g.rotation.set(0, yaw, 0); }
+function updateChase(dt, t){
+  const C = STORY.chase; if (!C) return; const b = C.b;
+  let sp = 0;
+  if (C.path && C.path.length && (C.snatch || C.flee)){
+    const d0 = Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z);
+    let want = C.snatch ? 16 : player.mode !== 'vehicle' ? 6 : d0 > 110 ? 10 : d0 < 22 ? 17.5 : 14.5;
+    const tg = C.path[0], dx = tg.x - b.pos.x, dz = tg.z - b.pos.z, d = Math.hypot(dx, dz);
+    if (d < 12 && C.path.length > 1) want *= 0.62;
+    C.speed = lerp(C.speed || 0, want, 1 - Math.exp(-2*dt)); sp = C.speed;
+    if (d < 2.5){ C.path.shift(); if (!C.path.length && C.loop) C.path = C.loop.map(p => p.clone()); }
+    else { const st = Math.min(d, sp*dt); b.pos.x += dx/d*st; b.pos.z += dz/d*st; const yawT = Math.atan2(dx, dz); const dy = ((yawT - b.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI; b.yaw += dy*(1 - Math.exp(-8*dt)); b.g.rotation.set(0, b.yaw, -clamp(dy, -0.5, 0.5)*0.6); }
+    b.pos.y = groundAt(b.pos.x, b.pos.z); b.g.position.copy(b.pos);
+  }
+  for (const w of b.wheels || []) if (w.spin) w.spin.rotation.x += sp*dt/(w.r || 0.3);
+  if (b.rider.visible) animHuman(b.rider, 'ride', sp, dt, t);
+}
+function parcelMesh(x, z){ const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.3), std({ color: 0xc9a27a, roughness: 0.9, emissive: 0x332200 })); m.position.set(x, groundAt(x, z) + 0.15, z); scene.add(m); return m; }
+
+// ---------- the port: crates, guards, torches ----------
+function showCrates(){
+  if (!STORY.crates){
+    const tex = canvasTex(512, 128, (x, w, h) => { x.fillStyle = '#121214'; x.fillRect(0, 0, w, h); x.fillStyle = '#c9a24a'; x.font = '800 44px Rajdhani, Arial'; x.textAlign = 'center'; x.fillText('MALHOTRA', w/2, 56); x.font = '600 24px Rajdhani, Arial'; x.fillText('HERITAGE EXPORTS · FRAGILE', w/2, 96); });
+    STORY.crates = YARD.crates.map(([x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(6, 2.6, 2.4), [std({ color: 0x121214, roughness: 0.6 }), std({ color: 0x121214 }), std({ color: 0x121214 }), std({ color: 0x121214 }), std({ map: tex, emissive: 0x111111 }), std({ map: tex })]); m.position.set(x, PORT.h + 1.3, z); m.castShadow = true; scene.add(m); return m; });
+  }
+  for (const c of STORY.crates) c.visible = true; return STORY.crates;
+}
+const TORCH_GEO = new THREE.ConeGeometry(4.2, 14, 20, 1, true); TORCH_GEO.translate(0, -7, 0); TORCH_GEO.rotateX(-Math.PI/2);
+const TORCH_MAT = new THREE.MeshBasicMaterial({ color: 0xfff1b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+function guardAt(key, pts){
+  const N = spawnNpc(key, pts[0][0], pts[0][1], 0, 'guard'); N.patrol = pts; N.pi = 1; N.walk = 1.6; N.run = 5.2; N.chase = false; N.alert = 0;
+  if (!N.torch){ N.torch = new THREE.Mesh(TORCH_GEO, TORCH_MAT); N.torch.position.set(0.25, 1.3, 0.2); N.torch.rotation.x = 0.12; N.h.add(N.torch); }
+  N.torch.visible = true; walkTo(N, [pts[1]]); return N;
+}
+// containers block line of sight: rough blocks of the yard stacks
+const YARD_BLOCKS = []; for (let bx = -6; bx < 6; bx++) for (const bz of [0, 1, 2]){ const x0 = PORT.x + bx*42 + 6, z0 = PORT.qz - 70 - bz*48; YARD_BLOCKS.push([x0 - 6.3, z0 - 17.5, x0 + 31.5, z0 + 1.3]); }
+function segHitsBox(ax, az, bx, bz, B){ let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az; for (const [p, d, lo, hi] of [[ax, dx, B[0], B[2]], [az, dz, B[1], B[3]]]){ if (Math.abs(d) < 1e-9){ if (p < lo || p > hi) return false; } else { let u0 = (lo - p)/d, u1 = (hi - p)/d; if (u0 > u1) [u0, u1] = [u1, u0]; t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); if (t0 > t1) return false; } } return true; }
+function updateGuards(dt){
+  const Gs = STORY.guards; if (!Gs) return; let worst = 0;
+  for (const N of Gs){
+    if (N.chase){ walkTo(N, [[player.pos.x, player.pos.z]], true); if (pDist(N.pos.x, N.pos.z) < 1.3) STORY.caught = true; continue; }
+    if (!N.path || !N.path.length){ N.pi = (N.pi + 1) % N.patrol.length; walkTo(N, [N.patrol[N.pi]]); }
+    const dx = player.pos.x - N.pos.x, dz = player.pos.z - N.pos.z, d = Math.hypot(dx, dz);
+    let see = false;
+    if (d < 15){ const a = Math.abs(((Math.atan2(dx, dz) - N.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI); see = (a < 0.55 || d < 2.5) && !YARD_BLOCKS.some(B => segHitsBox(N.pos.x, N.pos.z, player.pos.x, player.pos.z, B)); }
+    N.alert = see ? N.alert + dt*(d < 7 ? 2.2 : 1.1) : Math.max(0, N.alert - dt*0.6);
+    if (see) faceTo(N, player.pos.x, player.pos.z);
+    worst = Math.max(worst, N.alert);
+    if (N.alert >= 1) STORY.spotted = true;
+  }
+  const m = $('#mdetect'); m.hidden = worst < 0.05; m.style.setProperty('--a', Math.min(1, worst));
+}
+const _vd = new THREE.Vector3(), _vf = new THREE.Vector3();
+function inViewOf(p){ _vd.copy(p).sub(camera.position); const d = _vd.length(); camera.getWorldDirection(_vf); return _vd.normalize().dot(_vf) > Math.cos(0.5) && d < 30; }
+
+// ---------- the Navratna map (an illustrated India map) ----------
+const INDIA = [[68.2,23.6],[69.1,22.4],[70.4,20.9],[72.6,21.1],[72.9,19.0],[73.4,16.0],[74.3,14.5],[74.9,12.8],[75.7,11.3],[76.3,9.5],[77.1,8.3],[77.5,8.1],[78.2,8.9],[79.0,9.3],[79.3,10.3],[79.9,10.4],[79.8,11.8],[80.3,13.5],[80.1,15.6],[81.3,16.4],[82.3,16.6],[83.4,17.8],[84.8,19.2],[86.4,20.0],[87.0,21.5],[88.2,21.7],[88.9,21.7],[89.0,22.8],[88.6,24.3],[88.1,24.6],[88.9,25.4],[89.8,25.4],[89.9,26.0],[90.6,25.2],[92.0,25.1],[92.4,24.3],[91.7,23.0],[92.3,22.0],[92.7,21.3],[93.3,22.6],[93.4,24.0],[94.1,23.9],[94.6,25.3],[95.3,26.6],[96.2,27.2],[97.3,28.2],[96.0,28.6],[94.6,29.3],[93.0,28.0],[91.6,27.8],[89.8,26.8],[88.9,27.2],[88.8,28.0],[88.1,27.9],[88.0,26.5],[86.0,26.5],[84.1,27.5],[81.9,27.9],[80.1,28.8],[81.0,30.2],[79.4,30.9],[78.7,31.8],[78.9,32.5],[79.5,33.2],[78.6,34.2],[79.5,35.2],[78.0,35.5],[76.6,35.8],[75.3,36.9],[74.3,35.8],[73.8,34.4],[74.0,33.2],[74.6,32.4],[75.3,32.2],[74.6,31.1],[73.9,30.0],[72.8,28.9],[71.0,27.9],[70.2,27.2],[69.5,26.6],[70.1,25.7],[69.2,24.3],[68.2,23.6]];
+function drawNavMap(cv, opts = {}){
+  const g = cv.getContext('2d'), W = cv.width, Hh = cv.height;
+  const P = ([lo, la]) => [ (lo - 66)/(99 - 66)*W, (37.5 - la)/(37.5 - 6.5)*Hh ];
+  const bg = g.createRadialGradient(W/2, Hh/2, 40, W/2, Hh/2, W*0.75); bg.addColorStop(0, '#f2e2b8'); bg.addColorStop(1, '#c9a66b'); g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+  for (let i = 0; i < 900; i++){ g.fillStyle = `rgba(90,60,20,${Math.random()*0.06})`; g.fillRect(Math.random()*W, Math.random()*Hh, 2 + Math.random()*6, 1 + Math.random()*3); }
+  g.fillStyle = 'rgba(60,110,120,0.18)'; g.fillRect(0, 0, W, Hh);
+  g.beginPath(); INDIA.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+  g.fillStyle = '#ead6a4'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#6b4423'; g.stroke();
+  g.save(); g.clip(); for (let i = 0; i < 26; i++){ g.strokeStyle = 'rgba(107,68,35,0.08)'; g.beginPath(); g.arc(P([78, 22])[0], P([78, 22])[1], 30 + i*18, 0, 7); g.stroke(); } g.restore();
+  g.font = '700 15px Rajdhani, Arial'; g.textAlign = 'center';
+  const pts = CHAPTERS.filter(c => c.ll).map((c, i) => ({ c, xy: P(c.ll), i }));
+  g.setLineDash([6, 6]); g.strokeStyle = 'rgba(150,30,20,0.55)'; g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p.xy) : g.moveTo(...p.xy)); g.stroke(); g.setLineDash([]);
+  for (const p of pts){
+    const unlocked = p.c.n === 'Chapter 1' && STORY.done.has('p5'), fin = p.c.n === 'Finale';
+    g.fillStyle = fin ? '#1d3a5f' : unlocked ? '#c0392b' : '#8a6a3a'; g.beginPath(); g.arc(p.xy[0], p.xy[1], unlocked ? 9 : 6, 0, 7); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#3a2410'; g.fillText(p.c.where.split(/[,&(]/)[0].trim(), p.xy[0], p.xy[1] - 12);
+  }
+  const home = P([73.3, 17.0]); g.fillStyle = '#1d3a5f'; g.font = '700 13px Rajdhani, Arial'; g.fillText('SAGAR NAGAR (HOME)', home[0] + 6, home[1] + 22);
+  g.font = '800 30px Rajdhani, Arial'; g.fillStyle = '#6b2a17'; g.textAlign = 'left'; g.fillText('NAVRATNA', 24, 44); g.font = '600 15px Rajdhani, Arial'; g.fillText('the map of the Kaarigar guild · R. Rao', 26, 64);
+  // compass rose
+  const cx = W - 70, cy = Hh - 80; g.strokeStyle = '#6b4423'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 34, 0, 7); g.stroke(); g.fillStyle = '#6b2a17'; g.beginPath(); g.moveTo(cx, cy - 40); g.lineTo(cx + 8, cy); g.lineTo(cx - 8, cy); g.fill(); g.font = '700 16px Rajdhani, Arial'; g.textAlign = 'center'; g.fillText('N', cx, cy - 46);
+}
+function showNavMap(fromTrunk){
+  return new Promise(res => { const o = $('#navmap'); drawNavMap($('#navcv')); $('#navriddle').textContent = STORY.done.has('p5') || fromTrunk ? '“Where the Yamuna gazes at white marble under the full moon, four minarets that never bow keep the first secret.”' : ''; o.hidden = false; const close = () => { o.hidden = true; o.removeEventListener('click', close); STORY.closeNav = null; res(); }; STORY.closeNav = close; setTimeout(() => o.addEventListener('click', close), 400); });
+}
+function toggleJournal(){
+  const j = $('#journal'); if (!j.hidden){ j.hidden = true; return; }
+  $('#jarc').innerHTML = ''; for (const p of ARC){ const e = document.createElement('p'); e.textContent = p; $('#jarc').append(e); }
+  const ul = $('#jmissions'); ul.innerHTML = '';
+  for (const M of MISSIONS){ const li = document.createElement('li'); li.className = STORY.done.has(M.id) ? 'done' : isAvail(M) ? 'next' : 'locked'; const b = document.createElement('b'); b.textContent = M.title; const s = document.createElement('span'); s.textContent = STORY.done.has(M.id) ? ' · passed' : isAvail(M) ? ' · next' : ''; const d = document.createElement('small'); d.textContent = M.blurb; li.append(b, s, d); ul.append(li); }
+  const cl = $('#jchapters'); cl.innerHTML = '';
+  for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
+  drawNavMap($('#jmap')); j.hidden = false;
+}
+
+// ---------- markers: beacons in the world, dots on the minimap and the map ----------
+const BEACON_MAT = new THREE.MeshBasicMaterial({ color: 0xffc83a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+const GIVER_MAT = new THREE.MeshBasicMaterial({ color: 0x5fd0ff, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+function beaconMesh(mat, h){ const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, h, 24, 1, true), mat); c.position.y = h/2; g.add(c); const r = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 32), mat); r.rotation.x = -Math.PI/2; r.position.y = 0.08; g.add(r); scene.add(g); return g; }
+function giverPos(M){ if (!M.giver) return null; if (M.giver === 'trunk') return { x: TRUNK[0] + 0.9, z: TRUNK[1] }; const N = STORY.npcs[M.giver]; return N && N.shown ? { x: N.pos.x, z: N.pos.z } : null; }
+function updateMarkers(t){
+  if (!STORY.beacon){ STORY.beacon = beaconMesh(BEACON_MAT, 70); STORY.giverB = beaconMesh(GIVER_MAT, 4); }
+  const wp = STORY.wp; STORY.beacon.visible = !!wp;
+  if (wp){ STORY.beacon.position.set(wp.x, groundAt(wp.x, wp.z), wp.z); STORY.beacon.children[1].scale.setScalar(1 + 0.15*Math.sin(t*4)); }
+  const M = !STORY.cur && nextMission(), gp = M && giverPos(M);
+  STORY.giverB.visible = !!gp; if (gp){ STORY.giverB.position.set(gp.x, groundAt(gp.x, gp.z) + 0.02, gp.z); STORY.giverB.rotation.y = t; }
+  STORY.giverAt = gp ? { M, ...gp } : null;
+}
+function storyMarksForMap(){ const out = []; if (STORY.wp) out.push({ x: STORY.wp.x, z: STORY.wp.z, c: '#ffc83a' }); if (STORY.giverAt) out.push({ x: STORY.giverAt.x, z: STORY.giverAt.z, c: '#5fd0ff' }); out.push({ x: HOME.x, z: HOME.z, c: '#7ee081', home: true }); return out; }
+function drawStoryMini(ctx, S, R, zf){
+  const k = MAPN/(WORLD_HALF*2), a = cam.yaw - Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+  for (const m of storyMarksForMap()){
+    const dx = (m.x - player.pos.x)*k*zf, dz = (m.z - player.pos.z)*k*zf; let x = dx*ca - dz*sa, y = dx*sa + dz*ca; const d = Math.hypot(x, y), lim = R - 12; if (d > lim){ x *= lim/d; y *= lim/d; }
+    ctx.beginPath(); ctx.arc(R + x, R + y, m.home ? 7 : 9, 0, 7); ctx.fillStyle = m.c; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.stroke();
+    if (m.home){ ctx.fillStyle = '#111'; ctx.font = '700 11px Rajdhani, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', R + x, R + y + 1); }
+  }
+}
+function drawStoryBig(g, S){ for (const m of storyMarksForMap()){ const x = W2M(m.x)/MAPN*S, y = W2M(m.z)/MAPN*S; g.beginPath(); g.arc(x, y, m.home ? 8 : 10, 0, 7); g.fillStyle = m.c; g.fill(); g.lineWidth = 3; g.strokeStyle = '#111'; g.stroke(); } }
+
+// ---------- per-frame ----------
+function placeCast(){
+  // where everyone is when no mission is running
+  const n = nextMission();
+  spawnNpc('aaji', HL(-3.2, 2.2)[0], HL(-3.2, 2.2)[1], -Math.PI/2);
+  if (n && n.id === 'p3') spawnNpc('post', GATE[0] + 1.5, GATE[1] + 1, -Math.PI/2); else hideNpc('post');
+  if (n && n.id === 'p4') spawnNpc('pinky', STALL[0] + 2, STALL[1] - 2, Math.PI); else if (!STORY.cur) hideNpc('pinky');
+  if (!n || n.id !== 'p2') hideNpc('chacha');
+  hideNpc('shanti'); hideNpc('meera');
+}
+function storyKey(){
+  if (STORY.closeNav){ STORY.closeNav(); return; }
+  if (STORY.dlgCur && !STORY.dlgCur.done){ nextLine(); return; }
+  if (!STORY.cur && STORY.retry){ const M = STORY.retry; STORY.retry = null; startMission(M, M.cp || 0); return; }
+  if (!STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3){ startMission(STORY.giverAt.M); return; }
+  if (!STORY.cur && pDist(BED[0], BED[1]) < 2.2){ sleepNow(); return; }
+  STORY.keyE = true; setTimeout(() => STORY.keyE = false, 250);
+}
+async function sleepNow(){ const f = $('#fade'); f.textContent = 'Zzz…'; f.classList.add('on'); await new Promise(r => setTimeout(r, 900)); W.time = W.time > 6 && W.time < 20 ? 21 : 7; player.health = 100; saveStory(); toast('Game saved', 'You slept at home.', 2000); f.classList.remove('on'); }
+function updateStory(dt, t){
+  if (!STORY.ready) return;
+  for (const w of STORY.waits.slice()){ try { if (w.check(dt)){ STORY.waits.splice(STORY.waits.indexOf(w), 1); w.res(); } } catch (e){ STORY.waits.splice(STORY.waits.indexOf(w), 1); w.rej(e); } }
+  if (STORY.dlgCur && !STORY.dlgCur.done){ STORY.dlgT -= dt; if (STORY.dlgT <= 0) nextLine(); }
+  if (STORY.timer){ STORY.timer.left -= dt; const s = Math.max(0, STORY.timer.left); $('#mtimer').textContent = `${Math.floor(s/60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; if (s <= 0){ const why = STORY.timer.why; STORY.timer = null; abortWaits(new Fail(why)); } }
+  updateNpcs(dt, t); updateChase(dt, t); updateGuards(dt); updateMarkers(t);
+  if (STORY.flash > 0 || STORY.flashOn){ STORY.flash = Math.max(0, STORY.flash - dt*2.5); $('#pflash').style.opacity = STORY.flash*0.9; STORY.flashOn = STORY.flash > 0; }
+  if (STORY.items) for (const it of STORY.items) if (it.mesh.visible){ it.mesh.rotation.y += dt*2; it.mesh.position.y = groundAt(it.x, it.z) + 0.25 + 0.08*Math.sin(t*4); }
+  const inside = insideHome(player.pos.x, player.pos.z); if (HOMEV.roof) HOMEV.roof.visible = !inside; if (inside && cam.mode === 'third') cam.pitch = Math.max(cam.pitch, 0.62);
+  // prompt priority: mission prompts, then starting a mission, then the bed
+  let pr = STORY.promptReq || '';
+  if (!pr && STORY.dlgCur && !STORY.dlgCur.done) pr = '<kbd>E</kbd>Next';
+  if (!pr && !STORY.cur && STORY.retry) pr = `<kbd>E</kbd>Retry: ${STORY.retry.title}`;
+  if (!pr && !STORY.cur && STORY.giverAt && pDist(STORY.giverAt.x, STORY.giverAt.z) < 3) pr = `<kbd>E</kbd>Start mission: ${STORY.giverAt.M.title}`;
+  if (!pr && !STORY.cur && pDist(BED[0], BED[1]) < 2.2 && player.mode === 'foot') pr = '<kbd>E</kbd>Sleep and save';
+  STORY.prompt = pr;
+}
+function initStory(){
+  try { buildHome(); } catch (e){ console.warn('Home did not build:', e); }
+  if (STORY.money != null) { player.money = STORY.money; updateWallet(); }
+  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z });
+  placeCast(); STORY.ready = true;
+}
+function storyBegin(){
+  if (!STORY.done.size && !STORY.cur){ banner('PROLOGUE', 'Monsoon Morning', 3400, 'start'); setTimeout(() => startMission(MISSIONS[0]), 1800); }
+  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Prologue complete', n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 1, Agra, opens in the next update. O opens the journal.', 4200); }
 }
 
 /* ================= boot ================= */
@@ -4184,14 +4734,15 @@ async function boot(data){
   setStatus('Building your hero…', 0.56); await frameYield();
   await makeHero(Math.floor(Math.random()*1e9));
   const pk = CG.parking;
-  spawnPoint.x = pk.x0 + 10; spawnPoint.z = pk.z0 + 20;
+  initStory();
+  spawnPoint.x = BED[0] + 1.6; spawnPoint.z = BED[1] + 0.4;
   const restore = data && data.p;
   player.pos.set(restore ? data.p[0] : spawnPoint.x, 0, restore ? data.p[2] : spawnPoint.z);
   if (data && data.t) W.time = data.t; if (data && data.w) W.weather = data.w;
-  player.yaw = Math.PI/2; player.obj.position.copy(player.pos); player.obj.rotation.set(0, player.yaw, 0);
+  player.yaw = restore ? Math.PI/2 : Math.PI/2; player.obj.position.copy(player.pos); player.obj.rotation.set(0, player.yaw, 0);
   setStatus('Growing forests…', 0.6);
   for (let i = 0; i < 60; i++){ const left = updateChunks(player.pos.x, player.pos.z, 60); setStatus('Growing forests…', 0.6 + (1 - Math.min(1, left/400))*0.35); await frameYield(); if (left === 0) break; }
-  player.pos.y = groundAt(player.pos.x, player.pos.z); player.obj.position.copy(player.pos);
+  player.pos.y = groundAtY(player.pos.x, player.pos.z, 1e4) + 0.05; player.obj.position.copy(player.pos);
   updateGrass(player.pos.x, player.pos.z, 99);
   // parked fleet: cars and bikes in the plaza, aircraft on the apron, boats at the shore
   const lot = [['hatch', 0xb3121c], ['sedan', 0xe8e8e6], ['sports', 0xf2c018], ['suv', 0x222428], ['moto'], ['cycle'], ['auto'], ['bus'], ['truck']];
@@ -4214,8 +4765,8 @@ $('#play').addEventListener('click', () => {
   if (isTouch) setupTouch(); else $('#help').hidden = false;
   startAudio(); canvas.focus();
   if (!isTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
-  toast('Welcome to Sagar Nagar', 'Your fleet is parked right here. Walk up to one and press F.', 3500);
+  setTimeout(storyBegin, 1200);
 });
-if (/[?&]debug/.test(location.search)) window.__g = { DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
+if (/[?&]debug/.test(location.search)) window.__g = { STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>

@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 22 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 23 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -33,6 +33,8 @@ The menu shows the build number under the buttons (for example "Build 22 · Ghib
 | Q | Dive underwater |
 | F | Get in or out of a vehicle; buy a ticket for a flight, ferry, train or bus; get off at a stop |
 | G | Chat with the resident next to you |
+| E | Story: talk, use, start a mission, skip dialogue, sleep |
+| O | Story journal |
 | V | Switch character (Explorer Kid, Raj, Priya) |
 | R | Music on or off (or use the **Music** button on the screen) |
 | B | Next song |
@@ -44,6 +46,39 @@ The menu shows the build number under the buttons (for example "Build 22 · Ghib
 | T (hold) | Speed up time |
 | H | Show or hide the help panel |
 | F3 | Performance overlay: frame rate and the time each system takes |
+
+## Story: The Navratna Map
+
+An original adventure thriller told in GTA-style chapters and missions.
+
+**Kabir Rao**, twelve, lives with his grandmother Aaji in *Rao Niwas*, a red-tiled Konkan house at the western edge of Sagar Nagar. His grandfather, the archaeologist Professor Ramnath Rao, vanished two years ago. Centuries ago a guild of craftsmen, the Kaarigar, hid nine relics across India, the **Navratna**, each guarded by a riddle on a hand-drawn map. Sikandar Malhotra, a smooth antiques dealer whose *Malhotra Heritage Exports* ships stolen heritage out of Konkan Bandar port with his gang, the Kaala Haath, wants that map. With his best friend **Pinky** (and her drone Chhotu) and **Inspector Meera Deshpande**, Kabir races Malhotra across India to find each relic first and bring Dadaji home.
+
+| Chapter | Title | Where | Relic |
+|---|---|---|---|
+| Prologue | Monsoon Morning | Sagar Nagar & Konkan Bandar | Dadaji's map |
+| 1 | The Moonlit Tomb | Agra | Moti, the pearl |
+| 2 | Flutes of Braj | Vrindavan & Mathura (Prem Mandir) | Panna, the emerald |
+| 3 | City of Winds | Jaipur | Manik, the ruby |
+| 4 | The Eternal Flame | Banaras & Bihar | Pukhraj, the yellow sapphire |
+| 5 | Clouds and Pines | Shimla, Mussoorie & Uttarakhand | Heera, the diamond |
+| 6 | Roof of the World | Jammu, Kashmir & Ladakh | Neelam, the blue sapphire |
+| 7 | Tea and Clouds | Darjeeling, Meghalaya & the North-East | Lehsunia, the cat's eye |
+| 8 | Sands of Gold | Udaipur & Jaisalmer | Gomed, the hessonite |
+| 9 | Silk and Sea | Bangalore, South India & Rameswaram | Moonga, the coral |
+| Finale | The Sea Empress | Konkan Bandar Port | Dadaji |
+
+**Playable now: the Prologue** (five missions):
+1. *Monsoon Morning*: wake up at home, fetch milk from Shanti Stores, meet Pinky at the chai stall.
+2. *Chacha's Tiffin*: a timed ride on the scooter to Sagar Nagar East bus stand.
+3. *The Parcel*: a parcel from Dadaji is snatched at the gate; chase the thief's motorbike through the city.
+4. *Night at the Port*: sneak into the container yard at night, photograph Malhotra's crates without entering the guards' torchlight, then escape.
+5. *Dadaji's Map*: sleep, meet Inspector Meera, open Dadaji's trunk and find the Navratna map. Chapter 1 (Agra) unlocks.
+
+Chapters 1 to 3 (Agra, Vrindavan, Jaipur) are the next region being built, as their own map reached by train or flight.
+
+**How missions work:** a blue marker shows where the next mission starts; press **E** there. A yellow beam marks your objective (also on the minimap and the M map). E talks, uses things and skips dialogue; **O** opens the story journal with the illustrated Navratna map. Failed missions retry from the last checkpoint. Progress and money are saved in the browser; sleeping in your bed at home saves too.
+
+**Home:** Rao Niwas has a verandah with a swing, a living room with Aaji's diwan, a bedroom with your bed, desk and Dadaji's trunk, a yard with a tulsi planter, palms, a scooter and a cycle, and a lane to the city road. The roof lifts away while you are indoors.
 
 ## What is in the world
 
