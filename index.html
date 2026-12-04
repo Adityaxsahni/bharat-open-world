@@ -224,7 +224,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '24', CHAR_V = '22';
+const BUILD = '25', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -1113,6 +1113,8 @@ async function loadCityModels(progress){
       gltf.scene.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); const mat = o.material; mat.envMapIntensity = ENV_I; if (/Paint|Plaster/.test(mat.name)) mat.color.multiplyScalar(1.3); if (mat.emissive && mat.emissive.getHex()){ mat.emissiveIntensity = 0; CITYM.glow.push(mat); } const im = new THREE.InstancedMesh(geo, mat, CITYM.cap); im.userData.detail = /Railing|Gate|Aluminium|Frame|WaterTank|Grille|Pipe/i.test(mat.name); parts.push(im); });
       for (const im of parts){ im.count = 0; im.frustumCulled = false; im.castShadow = qName === 'high' && !im.userData.detail; im.receiveShadow = true; scene.add(im); }
       CITYM.ims[key] = parts;
+      // Agra's copies: plaster and paint in sandstone, ochre and terracotta, so the old city reads as Agra
+      CITYM.ims['A:' + key] = parts.map((im0, pi) => { let mat = im0.material; if (/Paint|Plaster|Wall|Concrete|Render/i.test(mat.name)){ mat = mat.clone(); mat.color.lerp(new THREE.Color([0xd99a5c, 0xc8765a, 0xe3b778, 0xb8644a][(k + pi) % 4]), 0.6); } const im = new THREE.InstancedMesh(im0.geometry, mat, CITYM.cap); im.userData.detail = im0.userData.detail; im.count = 0; im.visible = false; im.frustumCulled = false; im.castShadow = im0.castShadow; im.receiveShadow = true; scene.add(im); return im; });
     } catch (e){ console.warn('Building model did not load, keeping boxes:', key, e); }
     progress((k + 1)/keys.length); await frameYield();
   }
@@ -1124,15 +1126,16 @@ function updateCityLOD(cx, cz){
   for (const k in CITYM.ims) counts[k] = 0;
   // nearest first, so the instance cap keeps the closest buildings detailed
   const near = [];
-  for (let i = 0; i < list.length; i++){ const b = list[i], d2 = (b.x - cx)**2 + (b.z - cz)**2; if (d2 < R2 && CITYM.ims[b.type]) near.push([d2, i]); }
+  const KEY = b => b.x > 30000 ? 'A:' + b.type : b.type;
+  for (let i = 0; i < list.length; i++){ const b = list[i], d2 = (b.x - cx)**2 + (b.z - cz)**2; if (d2 < R2 && CITYM.ims[KEY(b)]) near.push([d2, i]); }
   near.sort((a, b) => a[0] - b[0]);
   const want = new Set(), dcount = {}, DR2 = CITY_DETAIL*CITY_DETAIL; camFrustum();
   for (const [d2, i] of near){
-    const b = list[i]; if (counts[b.type] >= CITYM.cap) continue; want.add(i);
+    const b = list[i], key = KEY(b); if (counts[key] >= CITYM.cap) continue; want.add(i);
     // behind the camera: keep the detailed slot (no box) but draw nothing
     const r = MODEL_DIMS[b.type][2]*0.6 + 30; if (d2 > 3600 && !inView(b.m4, r, MODEL_DIMS[b.type][2]*0.5)) continue;
-    const n = counts[b.type]++, close = d2 < DR2; if (close) dcount[b.type] = n + 1;
-    for (const im of CITYM.ims[b.type]) if (close || !im.userData.detail) im.setMatrixAt(n, b.m4);
+    const n = counts[key]++, close = d2 < DR2; if (close) dcount[key] = n + 1;
+    for (const im of CITYM.ims[key]) if (close || !im.userData.detail) im.setMatrixAt(n, b.m4);
   }
   const dirtyBoxes = new Set();
   for (let i = 0; i < list.length; i++){ const w = want.has(i), b = list[i]; if (w !== b.detailed){ b.detailed = w; b.box.setMatrixAt(b.bi, w ? ZERO_M4 : b.boxM); dirtyBoxes.add(b.box); } }
@@ -4073,8 +4076,8 @@ function updateWorld(dt, t){
   const ld = U.night.value > 0.5 ? _tmp.set(-d.x, Math.max(0.35, -d.y), -d.z).normalize() : d;
   const focus = player.pos;
   const tx = 170/QS.shadow; sun.target.position.set(Math.round(focus.x/tx)*tx, focus.y, Math.round(focus.z/tx)*tx);
-  sun.position.copy(sun.target.position).addScaledVector(ld, 900);
-  sun.intensity = U.night.value > 0.5 ? 0.18*(U.night.value) : 3.4*day*cloudK;
+  sun.position.copy(sun.target.position).addScaledVector(ld, 900); updateSkyExtras(ld);
+  sun.intensity = U.night.value > 0.5 ? 0.32*U.night.value*cloudK : 3.4*day*cloudK;
   sun.color.setRGB(1, lerp(1, 0.7, gold), lerp(1, 0.48, gold)); if (U.night.value > 0.5) sun.color.setRGB(0.6, 0.7, 1);
   hemi.intensity = lerp(0.1, 0.55, day)*(W.weather === 'clear' ? 1 : 1.25);
   hemi.color.setRGB(lerp(0.35, 0.75, day), lerp(0.42, 0.85, day), lerp(0.7, 1, day));
@@ -4083,7 +4086,7 @@ function updateWorld(dt, t){
   scene.fog.density = (W.weather === 'rain' ? (W.storm ? 0.0009 : 0.0006) : W.weather === 'cloudy' ? 0.00026 : 0.00015)*(1 + W.fog*14 + W.haze*2.2)*lerp(1, 0.45, smoothstep(200, 2500, camera.position.y));
   if (W.fog > 0.05) fc.lerp(FOG.rain, W.fog*0.6); if (W.haze > 0.05) fc.lerp(_hazeC, W.haze*0.35);
   renderer.toneMappingExposure = lerp(1.35, 0.4, day)*(W.weather === 'rain' ? 1.2 : 1);
-  stars.material.opacity = U.night.value*cloudK; stars.position.copy(camera.position);
+  stars.material.opacity = U.night.value*cloudK; stars.position.copy(camera.position); sky.position.copy(camera.position);
   cloudMat.uniforms.uSunCol.value.setRGB(lerp(0.08, 1.6, day), lerp(0.1, 1.5, day)*lerp(1, 0.75, gold), lerp(0.16, 1.45, day)*lerp(1, 0.55, gold));
   cloudMat.uniforms.uShade.value.setRGB(lerp(0.05, 0.6, day), lerp(0.06, 0.65, day), lerp(0.1, 0.75, day)).multiplyScalar(lerp(1, 0.6, 1 - cloudK));
   cloudMat.uniforms.uCam.value.copy(camera.position); clouds.position.x = camera.position.x; clouds.position.z = camera.position.z;
@@ -4124,7 +4127,7 @@ function frame(now){
     PT('Flights', () => updateFlights(dt, t));
     PT('Sea', () => updateSea(dt, t));
     PT('Rail', () => updateRail(dt, t));
-    PT('Life', () => updateLife(dt, t)); PT('Story', () => updateStory(dt, t)); PT('Music', () => updateMusic(dt));
+    PT('Life', () => updateLife(dt, t)); PT('Story', () => updateStory(dt, t)); PT('Agra', () => updateAgraLife(dt, t)); PT('Music', () => updateMusic(dt));
     PT('Traffic', () => updateTraffic(dt, p.x, p.z)); PT('Walkers', () => updateWalkers(dt, t, p.x, p.z)); PT('Animals', () => updateAnimals(dt, t, p.x, p.z)); PT('Birds', () => updateBirds(dt, t, p.x, p.z)); PT('Marine', () => updateMarine(dt, t, p.x, p.z, camera.position.y));
     if (CG.flag) CG.flag.rotation.y = Math.sin(t*2.2)*0.25;
     CITYM.t -= dt; if (CITYM.t <= 0){ CITYM.t = 0.15; updateCityLOD(camera.position.x, camera.position.z); updatePropsLOD(camera.position.x, camera.position.z); for (const m of CITYM.glow) m.emissiveIntensity = U.night.value*3; for (const m of PROPS.adMats) m.emissiveIntensity = U.night.value*0.6; }
@@ -4212,6 +4215,7 @@ function agraH(x, z){
   { const ax = Math.max(0, Math.abs(lx - ACANTT.lx) - 160), az = Math.max(0, Math.abs(lz - ACANTT.lz) - 70), ad = Math.hypot(ax, az); if (ad < 60) h = lerp(ACANTT.h, h, smoothstep(0, 60, ad)); }
   // roads
   { const [d, rh] = roadDist(lx, lz); if (d < 34) h = lerp(rh, h, smoothstep(7, 34, d)); }
+  h = flatPadsAgra(lx, lz, h);
   // the river itself (not under the Taj's riverfront terrace)
   const tajZone = Math.abs(lx - TAJ.lx) < 162 && lz > -284;
   if (!tajZone && dzr < W + 70) h = lerp(-3.4, h, smoothstep(W - 8, W + 70, dzr));
@@ -4219,13 +4223,13 @@ function agraH(x, z){
   { const ax = Math.max(0, Math.abs(lx - TAJ.lx) - 160), az = Math.max(0, lz - 300); if (lz > -284 || Math.abs(lx - TAJ.lx) > 160){ const ad = Math.hypot(ax, az); if (lz > -284 && ad < 60) h = lerp(TAJ.y0, h, smoothstep(0, 60, ad)); } }
   return h;
 }
-const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30); };
-function agraColor(x, z, h, ny, c){
+const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30) || (Math.abs(lx - JAMA.lx) < 90 && Math.abs(lz - JAMA.lz) < 280) || (Math.abs(lx - MEHTAB.lx) < 160 && Math.abs(lz - MEHTAB.lz) < 140); };
+function agraColor(x, z, h, ny, c, forMap){
   const lx = x - AG.x, n1 = noise2(lx/140, z/140), n2 = noise2(lx/31, z/31);
   // dusty Braj plains with mustard, wheat and fallow fields
   c.copy(TC.dry).lerp(TC.grass, 0.3 + 0.2*n1);
   const r = hash2(Math.floor(lx/80), Math.floor(z/60)), farm = 1 - smoothstep(4200, 6500, Math.hypot(lx, z - 400));
-  if (h > 7.5 && h < 18) c.lerp(r < 0.28 ? TC.f1 : r < 0.5 ? TC.f2 : r < 0.72 ? TC.f3 : TC.f4, 0.75*farm);
+  if (h > 7.5 && h < 18 && !forMap) c.lerp(r < 0.28 ? TC.f1 : r < 0.5 ? TC.f2 : r < 0.72 ? TC.f3 : TC.f4, 0.75*farm);
   const dzr = Math.abs(z - yamunaZ(lx)); c.lerp(TC.sand, (1 - smoothstep(60, 170, dzr))*0.85);
   c.lerp(TC.rock, smoothstep(0.25, 0.45, 1 - ny)*0.8);
   if (CITIES.some(C => Math.hypot(x - C.x, z - C.z) < C.r + 30 && Math.abs(h - C.h) < 0.6)) c.copy(TC.city);
@@ -4277,7 +4281,7 @@ function initAgraMats(){
   AGM.lawn = std({ color: 0x4f7d2e, roughness: 0.95, map: detailTex });
   AGM.path = std({ color: 0xb45c3c, roughness: 0.8, map: detailTex });
   AGM.water = std({ color: 0x2a4a5c, roughness: 0.03, metalness: 0.7, envMapIntensity: 1.8 });
-  AGM.cypress = std({ color: 0x24452b, roughness: 0.9 });
+  AGM.cypress = std({ color: 0x2e5a33, roughness: 0.9 });
   AGM.tile = std({ color: 0x2f6f8f, roughness: 0.4 });
 }
 const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
@@ -4353,10 +4357,10 @@ function buildTaj(){
   agMesh(g, new THREE.PlaneGeometry(2*GW, 16), AGM.path, X, Y + 0.08, Z + 210, 0, false).rotation.x = -Math.PI/2;
   const ch = agMesh(g, new THREE.PlaneGeometry(5.5, GZ1 - GZ0 - 30), AGM.water, X, Y + 0.12, Z + (GZ0 + GZ1)/2, 0, false); ch.rotation.x = -Math.PI/2;
   for (const s of [-1, 1]) B(0.6, 0.3, GZ1 - GZ0 - 30, AGM.white, s*3.05, 0.15, (GZ0 + GZ1)/2, false);
-  B(18, 1.2, 18, AGM.white, 0, 0.6, 210); agMesh(g, new THREE.PlaneGeometry(16, 16), AGM.water, X, Y + 1.25, Z + 210, 0, false).rotation.x = -Math.PI/2; solid(-9, 201, 9, 219, Y + 1.2);
-  const jetG = new THREE.ConeGeometry(0.12, 1.4, 6), jetM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  solid(-9.5, 200.5, 9.5, 219.5, Y + 0.5);
+  const jetG = new THREE.ConeGeometry(0.05, 1.6, 6), jetM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, depthWrite: false });
   for (let z = GZ0 + 20; z < GZ1 - 15; z += 7) if (Math.abs(z - 210) > 12) agMesh(g, jetG, jetM, X, Y + 0.8, Z + z, 0, false);
-  const cyp = new THREE.ConeGeometry(1.25, 7.5, 10); cyp.translate(0, 3.75 + 1.4, 0); const trunk = new THREE.CylinderGeometry(0.16, 0.2, 1.4, 6); trunk.translate(0, 0.7, 0);
+  const cyp = new THREE.ConeGeometry(0.95, 7.5, 10); cyp.translate(0, 3.75 + 1.4, 0); const trunk = new THREE.CylinderGeometry(0.16, 0.2, 1.4, 6); trunk.translate(0, 0.7, 0);
   const cpos = []; for (let z = GZ0 + 12; z < GZ1 - 8; z += 9) if (Math.abs(z - 210) > 14) for (const s of [-1, 1]) cpos.push([s*10, z]); for (let x = 20; x < GW - 6; x += 10) for (const s of [-1, 1]) for (const dz of [-11, 11]) cpos.push([s*x, 210 + dz]);
   const ci = new THREE.InstancedMesh(cyp, AGM.cypress, cpos.length), ti = new THREE.InstancedMesh(trunk, std({ color: 0x5a4030 }), cpos.length);
   cpos.forEach(([x, z], i) => { _m4.makeTranslation(X + x, Y, Z + z); ci.setMatrixAt(i, _m4); ti.setMatrixAt(i, _m4); }); ci.castShadow = true; scene.add(ci); scene.add(ti);
@@ -4447,19 +4451,160 @@ function buildAgraTown(){
   new Vehicle('auto', S.x + 40, S.z - 12, Math.PI/2); new Vehicle('moto', S.x + 50, S.z - 12, Math.PI/2, { color: 0xc0392b }); new Vehicle('hatch', S.x + 62, S.z - 14, Math.PI/2);
   new Vehicle('moto', G.x + 12, G.z - 10, 0, { color: 0x2f6fa8 }); new Vehicle('auto', G.x - 14, G.z - 12, 0);
 }
-function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } }
+function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } try { buildAgraPolish(); } catch (e){ console.warn('Agra polish:', e); } }
 
 // ---------- the Agra map (minimap and M map) ----------
 const agraMap = document.createElement('canvas'); agraMap.width = agraMap.height = MAPN;
 async function paintAgraMap(){
   const N = 256, cell = WORLD_HALF*2/N, g = agraMap.getContext('2d'), small = document.createElement('canvas'); small.width = small.height = N;
   const sg = small.getContext('2d'), img = sg.createImageData(N, N), c = new THREE.Color();
-  for (let j = 0; j < N; j++){ for (let i = 0; i < N; i++){ const x = AG.x - WORLD_HALF + (i + 0.5)*cell, z = -WORLD_HALF + (j + 0.5)*cell, h = H(x, z), k = (j*N + i)*4; if (h < 0){ img.data[k] = 58; img.data[k + 1] = 120; img.data[k + 2] = 140; } else { agraColor(x, z, h, 1, c); c.convertLinearToSRGB(); img.data[k] = c.r*255; img.data[k + 1] = c.g*255; img.data[k + 2] = c.b*255; } img.data[k + 3] = 255; } if (j % 32 === 31) await frameYield(); }
+  for (let j = 0; j < N; j++){ for (let i = 0; i < N; i++){ const x = AG.x - WORLD_HALF + (i + 0.5)*cell, z = -WORLD_HALF + (j + 0.5)*cell, h = H(x, z), k = (j*N + i)*4; if (h < 0){ img.data[k] = 58; img.data[k + 1] = 120; img.data[k + 2] = 140; } else { agraColor(x, z, h, 1, c, true); c.convertLinearToSRGB(); img.data[k] = c.r*255; img.data[k + 1] = c.g*255; img.data[k + 2] = c.b*255; } img.data[k + 3] = 255; } if (j % 32 === 31) await frameYield(); }
   sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, MAPN, MAPN);
   const M = (lx, lz) => [W2M(lx), W2M(lz)];
   g.strokeStyle = '#f0b429'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const R of AROADS){ g.beginPath(); R.pts.forEach((p, i) => { const [a, b] = M(p[0], p[1]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
   const G = CG3; g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } }
   g.fillStyle = '#f6f1e8'; let [u, v] = M(TAJ.lx, TAJ.lz); g.fillRect(u - 5, v - 5, 10, 10); g.fillStyle = '#9e4a32'; [u, v] = M(AFORT.lx, AFORT.lz); g.beginPath(); g.arc(u, v, 8, 0, 7); g.fill();
+}
+
+// ---------- Agra polish: moon, glowing marble, a livelier garden, old-city character, life ----------
+const JAMA = { lx: -430, lz: 380 }; JAMA.x = AG.x + JAMA.lx; JAMA.z = JAMA.lz;
+const MEHTAB = { lx: TAJ.lx, lz: -560 }; MEHTAB.x = AG.x + MEHTAB.lx; MEHTAB.z = MEHTAB.lz;
+const AGLIFE = { tourists: [], monkeys: [], cars: [], boats: [], ready: false };
+// the full moon, opposite the sun
+const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, 256, (g, W, Hh) => {
+  const gr = g.createRadialGradient(128, 128, 60, 128, 128, 128); gr.addColorStop(0, 'rgba(255,250,235,0.55)'); gr.addColorStop(1, 'rgba(255,250,235,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, Hh);
+  g.fillStyle = '#f6f1e2'; g.beginPath(); g.arc(128, 128, 62, 0, 7); g.fill();
+  for (const [x, y, r] of [[108, 110, 14], [146, 140, 10], [130, 92, 7], [100, 148, 9], [156, 108, 6]]){ g.fillStyle = 'rgba(190,184,168,0.55)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+}), transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+moon.scale.setScalar(1500); moon.renderOrder = 1; moon.frustumCulled = false; scene.add(moon);
+// a deep-blue night sky behind the stars and the moon
+const nightDome = (() => { const g = new THREE.SphereGeometry(30000, 32, 16), col = [], p = g.attributes.position, top = new THREE.Color(0x061330), hor = new THREE.Color(0x24375a), c = new THREE.Color(); for (let i = 0; i < p.count; i++){ const k = clamp(p.getY(i)/30000, 0, 1); c.copy(hor).lerp(top, Math.pow(k, 0.6)); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); m.renderOrder = -1; m.frustumCulled = false; scene.add(m); return m; })();
+const MARBLE_MATS = () => [AGM.white, AGM.marble, AGM.face, AGM.chamfer, AGM.plinth].filter(Boolean);
+function updateSkyExtras(dir){
+  moon.visible = U.night.value > 0.15; moon.material.opacity = clamp((U.night.value - 0.15)*1.6, 0, 1);
+  moon.position.copy(camera.position).addScaledVector(dir, 16000);
+  nightDome.position.copy(camera.position); nightDome.material.opacity = clamp((U.night.value - 0.1)*1.15, 0, 0.92); nightDome.visible = nightDome.material.opacity > 0.01;
+  // the Taj's marble gives back the moonlight
+  const n = U.night.value; for (const m of MARBLE_MATS()){ m.emissive.setRGB(lerp(0.17, 0.3, n), lerp(0.16, 0.33, n), lerp(0.15, 0.42, n)); m.emissiveIntensity = 0.3 + n*0.22; }
+}
+function flatPadsAgra(lx, lz, h){
+  // the Jama Masjid's plinth and Mehtab Bagh, the moonlight garden across the river
+  { const ax = Math.max(0, Math.abs(lx - JAMA.lx) - 62), az = Math.max(0, Math.abs(lz - JAMA.lz) - 55), ad = Math.hypot(ax, az); if (ad < 45) h = lerp(9, h, smoothstep(0, 45, ad)); }
+  { const ax = Math.max(0, Math.abs(lx - MEHTAB.lx) - 150), az = Math.max(0, Math.abs(lz - MEHTAB.lz) - 130), ad = Math.hypot(ax, az); if (ad < 40 && lz < yamunaZ(lx) - 60) h = lerp(7, h, smoothstep(0, 40, ad)); }
+  return h;
+}
+function buildAgraPolish(){
+  initAgraMats();
+  const X = TAJ.x, Z = TAJ.z, Y = TAJ.y0;
+  // garden: box hedges and flower beds in the Mughal parterre
+  const hedges = [], beds = [];
+  for (const sx of [-1, 1]) for (const [z0, z1] of [[60, 202], [218, 360]]){ const x0 = sx > 0 ? 10 : -150, x1 = sx > 0 ? 150 : -10; for (const z of [z0 + 4, z1 - 4]) hedges.push([(x0 + x1)/2, z, x1 - x0 - 8, 1.2]); for (const x of [x0 + 4, x1 - 4]) hedges.push([x, (z0 + z1)/2, 1.2, z1 - z0 - 8]); const mx = (x0 + x1)/2, mz = (z0 + z1)/2; hedges.push([mx, mz, x1 - x0 - 16, 1.2]); hedges.push([mx, mz, 1.2, z1 - z0 - 16]); for (let k = 0; k < 4; k++) beds.push([mx + (k % 2 ? 1 : -1)*(x1 - x0)/4, mz + (k < 2 ? -1 : 1)*(z1 - z0)/4]); }
+  const hm = std({ color: 0x2f5e27, roughness: 0.95 }), hg = new THREE.BoxGeometry(1, 0.7, 1);
+  const hi = new THREE.InstancedMesh(hg, hm, hedges.length); hedges.forEach(([x, z, w, d], i) => { _m4.compose(_p.set(X + x, Y + 0.35, Z + z), _q.identity(), _s.set(w, 1, d)); hi.setMatrixAt(i, _m4); }); hi.receiveShadow = true; scene.add(hi);
+  const fg = new THREE.CylinderGeometry(5, 5, 0.35, 16), fm = std({ color: 0xffffff, roughness: 0.9, vertexColors: false });
+  const fi = new THREE.InstancedMesh(fg, fm, beds.length * 3); let n = 0; for (const [x, z] of beds) for (const [r, c] of [[5, 0xc0392b], [3.4, 0xf4a300], [1.8, 0xf2e6d0]]){ _m4.compose(_p.set(X + x, Y + 0.2 + (5 - r)*0.03, Z + z), _q.identity(), _s.set(r/5, 1, r/5)); fi.setMatrixAt(n, _m4); fi.setColorAt(n, _c.setHex(c)); n++; } scene.add(fi);
+  // the central tank, lowered so its water and lotus fountain show, and the famous marble bench in front of it
+  const tank = new THREE.Group();
+  agMesh(tank, new THREE.BoxGeometry(19, 0.5, 19), AGM.white, X, Y + 0.25, Z + 210, 0, false);
+  agMesh(tank, new THREE.PlaneGeometry(17, 17), AGM.water, X, Y + 0.52, Z + 210, 0, false).rotation.x = -Math.PI/2;
+  agMesh(tank, lathe([[0.01, 0], [1.4, 0.2], [2.2, 0.55], [1.6, 0.6], [0.6, 0.35], [0.3, 0.9], [0.01, 1.1]], 16), AGM.white, X, Y + 0.5, Z + 210, 0, false);
+  agMesh(tank, new THREE.BoxGeometry(4.2, 0.45, 1.1), AGM.white, X, Y + 0.45, Z + 224, 0, false); agMesh(tank, new THREE.BoxGeometry(4.2, 0.12, 1.4), AGM.white, X, Y + 0.72, Z + 224, 0, false);
+  scene.add(tank);
+  // Mehtab Bagh across the river: lawns, an octagonal pool, low walls
+  const mb = new THREE.Group(), my = H(MEHTAB.x, MEHTAB.z);
+  agMesh(mb, new THREE.PlaneGeometry(290, 250), AGM.lawn, MEHTAB.x, my + 0.06, MEHTAB.z, 0, false).rotation.x = -Math.PI/2;
+  agMesh(mb, new THREE.CylinderGeometry(18, 18, 0.6, 8), AGM.sand, MEHTAB.x, my + 0.3, MEHTAB.z + 90, Math.PI/8, false); agMesh(mb, new THREE.CylinderGeometry(16.5, 16.5, 0.1, 8), AGM.water, MEHTAB.x, my + 0.62, MEHTAB.z + 90, Math.PI/8, false);
+  for (const s of [-1, 1]) agMesh(mb, new THREE.BoxGeometry(2, 2.5, 250), AGM.sand, MEHTAB.x + s*145, my + 1.25, MEHTAB.z, 0);
+  agMesh(mb, new THREE.BoxGeometry(290, 2.5, 2), AGM.sand, MEHTAB.x, my + 1.25, MEHTAB.z - 125, 0);
+  scene.add(mb); mergeStatic(mb);
+  // the Jama Masjid: red sandstone, three domes with white chevron stripes, a courtyard and a grand stair
+  const jm = new THREE.Group(), JX = JAMA.x, JZ = JAMA.z, JY = 9;
+  const stripe = std({ roughness: 0.6, map: canvasTex(256, 256, (g, W, Hh) => { g.fillStyle = '#9e4a32'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#f3ede2'; g.lineWidth = 9; for (let y = -20; y < Hh + 40; y += 34){ g.beginPath(); for (let x = 0; x <= W; x += 32) g.lineTo(x, y + ((x/32) % 2 ? 16 : 0)); g.stroke(); } }) });
+  agMesh(jm, new THREE.BoxGeometry(124, 3, 110), AGM.sand, JX, JY + 1.5, JZ); addBox(JX - 62, JZ - 55, JX + 62, JZ + 55, JY + 3, 'jama');
+  for (let i = 0; i < 12; i++){ const top = (i + 1)*0.25; agMesh(jm, new THREE.BoxGeometry(18, 0.25, 6 - i*0.45), AGM.sand, JX, JY + top - 0.125, JZ + 55 + (6 - i*0.45)/2, 0, false); addBox(JX - 9, JZ + 55, JX + 9, JZ + 55 + 6 - i*0.45, JY + top, 'jama'); }
+  agMesh(jm, new THREE.BoxGeometry(80, 16, 22), [AGM.sand, AGM.sand, AGM.sand, AGM.sand, AGM.sandFace, AGM.sand], JX, JY + 11, JZ - 40); addBox(JX - 40, JZ - 51, JX + 40, JZ - 29, JY + 19, 'jama');
+  for (const [dx, R, Hd] of [[-24, 6.5, 11], [0, 9, 15], [24, 6.5, 11]]){ agMesh(jm, new THREE.CylinderGeometry(R*0.92, R*0.95, 3, 24), AGM.sand, JX + dx, JY + 20.5, JZ - 40, 0, false); agMesh(jm, ONION(R, Hd), stripe, JX + dx, JY + 22, JZ - 40); agMesh(jm, new THREE.ConeGeometry(0.25, 3, 8), AGM.gold, JX + dx, JY + 22 + Hd + 1.2, JZ - 40, 0, false); }
+  for (const dx of [-40, 40]) chhatri(jm, JX + dx, JY + 19, JZ - 30, 2.6, 3.4, AGM.sand, AGM.white);
+  for (const [dx, dz] of [[-62, -55], [62, -55], [-62, 55], [62, 55]]) chhatri(jm, JX + dx, JY + 3, JZ + dz, 2.4, 3.2, AGM.sand, AGM.white);
+  agMesh(jm, new THREE.BoxGeometry(14, 0.6, 14), AGM.white, JX, JY + 3.3, JZ + 5, 0, false);
+  scene.add(jm); mergeStatic(jm);
+  // Kinari Bazaar: striped awnings and stalls lining the street from the masjid into the old city
+  const stalls = []; for (let i = 0; i < 56; i++){ const t = i/55, x = JX + 10 + t*240, z = JZ + 100 + t*150; for (const s of [-1, 1]) stalls.push([x + s*7*0.53, z - s*7*0.85, Math.atan2(240, 150) + (s > 0 ? Math.PI/2 : -Math.PI/2)]); }
+  const aw = new THREE.BoxGeometry(4, 0.1, 2.4); aw.translate(0, 2.6, 0.9); const ct = new THREE.BoxGeometry(3.6, 1, 1.2); ct.translate(0, 0.5, 0.4); const pole = new THREE.CylinderGeometry(0.05, 0.05, 2.6, 5); pole.translate(1.8, 1.3, 2);
+  const AWC = [0xc0392b, 0xf4a300, 0x1f7a5a, 0x2f6fa8, 0xe0457b, 0x8e44ad];
+  for (const [geo, mat, colorful] of [[aw, std({ color: 0xffffff, roughness: 0.8 }), true], [ct, std({ color: 0x6b4423, roughness: 0.8 }), false], [pole, std({ color: 0x3a3a3a }), false]]){
+    const im = new THREE.InstancedMesh(geo, mat, stalls.length); stalls.forEach(([x, z, a], i) => { _q.setFromAxisAngle(_p.set(0, 1, 0), a); _m4.compose(_p.set(x, groundAt(x, z), z), _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m4); if (colorful) im.setColorAt(i, _c.setHex(AWC[i % AWC.length])); }); im.castShadow = !colorful ? false : true; scene.add(im);
+  }
+  const goods = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), std({ color: 0xffffff }), stalls.length*4); let gn = 0; for (const [x, z, a] of stalls) for (let k = 0; k < 4; k++){ _q.setFromAxisAngle(_p.set(0, 1, 0), a); _m4.compose(_p.set(x + Math.cos(a)*(k - 1.5)*0.8, groundAt(x, z) + 1.18, z - Math.sin(a)*(k - 1.5)*0.8), _q, _s.set(1, 1, 1)); goods.setMatrixAt(gn, _m4); goods.setColorAt(gn, _c.setHex([0xf2c14e, 0xe76f51, 0xf4f1de, 0x81b29a, 0xd4a373][(gn*7) % 5])); gn++; } scene.add(goods);
+  // Mughal chhatris on the old city's rooftops
+  const ch = new THREE.Group(); chhatri(ch, 0, 0, 0, 2.6, 3.2, AGM.sand, AGM.white); ch.updateMatrixWorld(true);
+  const parts = []; ch.traverse(o => { if (o.isMesh){ const g2 = o.geometry.clone(); g2.applyMatrix4(o.matrixWorld); parts.push([g2, o.material]); } });
+  const tops = CITYM.list.filter(b => Math.hypot(b.x - AGRA.x, b.z - AGRA.z) < AGRA.r && b.h > 6).filter((b, i) => i % 4 !== 1);
+  for (const mat of [AGM.sand, AGM.white, AGM.gold]){ const gs = parts.filter(p => p[1] === mat).map(p => p[0]); if (!gs.length) continue; const geo = mergeGeometries(gs, false); if (!geo) continue; const im = new THREE.InstancedMesh(geo, mat, tops.length); tops.forEach((b, i) => { _m4.makeTranslation(b.x + (b.w || 10)*0.3, AGRA.h + b.h, b.z + (b.d || 10)*0.3); im.setMatrixAt(i, _m4); }); scene.add(im); }
+  // Agra Fort: the Jahangiri Mahal façade and the Delhi Gate on the west
+  const fg2 = new THREE.Group(), FX = AFORT.x, FZ = AFORT.z, FY = AFORT.h;
+  const jh = [FX + 120, FZ + 10]; agMesh(fg2, new THREE.BoxGeometry(48, 14, 18), [AGM.sand, AGM.sand, AGM.sand, AGM.sand, AGM.sandFace, AGM.sand], jh[0], FY + 7, jh[1]); addBox(jh[0] - 24, jh[1] - 9, jh[0] + 24, jh[1] + 9, FY + 14, 'fort');
+  for (const dx of [-20, 20]) chhatri(fg2, jh[0] + dx, FY + 14, jh[1], 3, 4, AGM.sand, AGM.white);
+  const dg = [FX - AFORT.r*0.96, FZ + 20]; for (const s of [-1, 1]){ agMesh(fg2, new THREE.CylinderGeometry(6.5, 7, 24, 8), AGM.fortWall, dg[0], FY + 10, dg[1] + s*11); chhatri(fg2, dg[0], FY + 22, dg[1] + s*11, 3.8, 4, AGM.sand, AGM.white); }
+  agMesh(fg2, new THREE.BoxGeometry(10, 8, 16), AGM.fortWall, dg[0], FY + 17, dg[1]); agMesh(fg2, new THREE.BoxGeometry(10.4, 1.6, 12), AGM.tile, dg[0], FY + 19, dg[1], 0, false);
+  scene.add(fg2); mergeStatic(fg2);
+  // fishing boats on the Yamuna
+  if (MAR.models.boat_fishing) for (const [lx, dz] of [[1500, -8], [2600, 12], [3100, -20], [900, 15]]){ const b = MAR.models.boat_fishing.clone(true); const x = AG.x + lx, z = yamunaZ(lx) + dz; b.position.set(x, 0.1, z); b.rotation.y = 1.4 + lx*0.001; b.scale.setScalar(0.75); scene.add(b); AGLIFE.boats.push({ b, x, z, ph: lx }); }
+  initAgraLife();
+}
+// ---------- life: tourists at the Taj, monkeys, traffic on the Taj road ----------
+function monkeyMesh(){
+  const g = new THREE.Group(), fur = std({ color: 0x8a6a4a, roughness: 1 }), face = std({ color: 0xc9907a, roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), fur); body.scale.set(1, 0.85, 1.35); body.position.y = 0.38; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), fur); head.position.set(0, 0.6, 0.26); g.add(head);
+  const muz = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), face); muz.position.set(0, 0.57, 0.37); g.add(muz);
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.7, 6), fur); tail.position.set(0, 0.45, -0.5); tail.rotation.x = -0.9; g.add(tail);
+  const legs = []; for (const [x, z] of [[-0.12, 0.18], [0.12, 0.18], [-0.12, -0.18], [0.12, -0.18]]){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.36, 6), fur); l.position.set(x, 0.18, z); g.add(l); legs.push(l); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.userData.legs = legs; return g;
+}
+function initAgraLife(){
+  // tourists: a mix of visitors in saris, kurtas, school uniforms and travel clothes, strolling the garden and the plinth
+  const rr = rng(4242), X = TAJ.x, Z = TAJ.z;
+  const loops = [[[-20, 70], [-20, 340], [20, 340], [20, 70]], [[-140, 210], [140, 210]], [[-45, 52], [45, 52], [45, 352], [-45, 352]], [[-40, -40], [40, -40], [40, 40], [-40, 40]], [[-100, 120], [-100, 300]], [[100, 300], [100, 120]]];
+  for (let i = 0; i < 22; i++){
+    const loop = loops[i % loops.length], fem = rr() < 0.5, sari = fem && rr() < 0.6;
+    const h = makeHuman(fem ? { female: true, sari, skin: pick(SKINS, rr), top: pick(CLOTH, rr), bottom: pick(CLOTH, rr), bindi: sari && rr() < 0.6 } : { skin: pick([...SKINS, 0xe0b8a0, 0xf0d0bc], rr), hair: pick(HAIRS, rr), top: pick(CLOTH, rr), bottom: pick([0x2b2f36, 0x3e4a5c, 0xe0d4b8, 0x5d4037], rr), sleeve: rr() < 0.5 ? 'long' : 'short' });
+    scene.add(h); const onPlinth = i % loops.length === 3;
+    const pts = loop.map(([x, z]) => V3(X + x + (rr() - 0.5)*6, 0, Z + z + (rr() - 0.5)*6));
+    AGLIFE.tourists.push({ h, pts, i: Math.floor(rr()*pts.length), pos: pts[0].clone(), yaw: 0, speed: 1 + rr()*0.5, pause: rr()*6, onPlinth });
+  }
+  // monkeys around the fort gate, the Taj's walls and the bazaar
+  for (let i = 0; i < 12; i++){ const g = monkeyMesh(); scene.add(g); const home = i < 5 ? [AFORT.gate[0], AFORT.gate[1] + 10] : i < 9 ? [TAJ.x - 150, TAJ.z + 120] : [JAMA.x + 40, JAMA.z + 120]; AGLIFE.monkeys.push({ g, home, pos: V3(home[0] + (Math.random() - 0.5)*20, 0, home[1] + (Math.random() - 0.5)*20), tgt: null, t: Math.random()*4, hop: 0 }); }
+  // autos, e-rickshaws, bikes and a bus running along the Taj road
+  const P = AROADS[0].pts.map(([x, z]) => V3(AG.x + x, 0, z)); let len = 0; const cum = P.map((p, i) => i ? (len += p.distanceTo(P[i - 1])) : 0);
+  AGLIFE.road = { P, cum, len };
+  for (let i = 0; i < 9; i++){ const type = ['auto', 'auto', 'moto', 'hatch', 'auto', 'bus', 'sedan', 'moto', 'auto'][i]; const b = buildFromModel(type, pick(PAINTS)) || null; if (!b) continue; scene.add(b.g); if (type === 'moto'){ const rider = makeHuman({ skin: pick(SKINS), top: pick(CLOTH), bottom: 0x2b2f36 }); rider.position.copy(b.seat); animHuman(rider, 'ride', 0, 1, 0); b.g.add(rider); } AGLIFE.cars.push({ b, s: (i/9)*len, dir: i % 2 ? 1 : -1, v: type === 'bus' ? 8 : 10 + Math.random()*3 }); }
+  AGLIFE.ready = true;
+}
+function roadAt(R, s){ s = ((s % R.len) + R.len) % R.len; let i = 1; while (i < R.cum.length - 1 && R.cum[i] < s) i++; const t = (s - R.cum[i - 1])/(R.cum[i] - R.cum[i - 1] || 1); const a = R.P[i - 1], b = R.P[i]; return [lerp(a.x, b.x, t), lerp(a.z, b.z, t), Math.atan2(b.x - a.x, b.z - a.z)]; }
+function updateAgraLife(dt, t){
+  if (!AGLIFE.ready) return;
+  const near = inAgra(player.pos.x), nearTaj = near && Math.hypot(player.pos.x - TAJ.x, player.pos.z - TAJ.z) < 700, day = U.night.value < 0.5;
+  // tourists by day only, and not during the midnight heist
+  for (const T of AGLIFE.tourists){
+    const show = nearTaj && day; T.h.visible = show; if (!show) continue;
+    if (T.pause > 0){ T.pause -= dt; animHuman(T.h, T.pause > 2 && T.pause < 3.5 ? 'wave' : 'idle', 0, dt, t); }
+    else { const tg = T.pts[T.i], dx = tg.x - T.pos.x, dz = tg.z - T.pos.z, d = Math.hypot(dx, dz); if (d < 0.6){ T.i = (T.i + 1) % T.pts.length; if (Math.random() < 0.5) T.pause = 3 + Math.random()*6; } else { T.pos.x += dx/d*T.speed*dt; T.pos.z += dz/d*T.speed*dt; T.yaw = lerpAngle(T.yaw, Math.atan2(dx, dz), 1 - Math.exp(-6*dt)); } animHuman(T.h, 'walk', T.speed, dt, t); }
+    T.pos.y = groundAtY(T.pos.x, T.pos.z, T.onPlinth ? 1e4 : T.pos.y + 1); T.h.position.copy(T.pos); T.h.rotation.set(0, T.yaw, 0); animFace(T.h, 'idle', dt, t);
+  }
+  // monkeys scamper between spots near their home, sit and groom
+  for (const M of AGLIFE.monkeys){
+    const show = near && Math.hypot(player.pos.x - M.home[0], player.pos.z - M.home[1]) < 400; M.g.visible = show; if (!show) continue;
+    M.t -= dt; if (M.t <= 0){ M.tgt = [M.home[0] + (Math.random() - 0.5)*36, M.home[1] + (Math.random() - 0.5)*36]; M.t = 3 + Math.random()*6; }
+    // they scatter when you run at them
+    const pd = Math.hypot(player.pos.x - M.pos.x, player.pos.z - M.pos.z); if (pd < 4){ const a = Math.atan2(M.pos.x - player.pos.x, M.pos.z - player.pos.z); M.tgt = [M.pos.x + Math.sin(a)*12, M.pos.z + Math.cos(a)*12]; }
+    let moving = false; if (M.tgt){ const dx = M.tgt[0] - M.pos.x, dz = M.tgt[1] - M.pos.z, d = Math.hypot(dx, dz); if (d > 0.4){ const sp = pd < 6 ? 5 : 2.4; M.pos.x += dx/d*sp*dt; M.pos.z += dz/d*sp*dt; M.g.rotation.y = Math.atan2(dx, dz); moving = true; } }
+    M.hop = moving ? M.hop + dt*14 : 0; M.pos.y = groundAtY(M.pos.x, M.pos.z, M.pos.y + 1) + (moving ? Math.abs(Math.sin(M.hop))*0.18 : 0);
+    M.g.position.copy(M.pos); M.g.children[0].rotation.x = moving ? 0.25 : -0.35; for (let k = 0; k < 4; k++) M.g.userData.legs[k].rotation.x = moving ? Math.sin(M.hop + k*1.6)*0.7 : 0;
+  }
+  // traffic on the Taj road
+  for (const C of AGLIFE.cars){ const show = near && C.b.g.position.distanceTo(player.pos) < 600; C.s += C.dir*C.v*dt; const [x, z, a] = roadAt(AGLIFE.road, C.s), off = C.dir > 0 ? 2.2 : -2.2, nx = Math.cos(a), nz = -Math.sin(a); C.b.g.position.set(x + nx*off, groundAt(x, z) + 0.05, z + nz*off); C.b.g.rotation.y = C.dir > 0 ? a : a + Math.PI; C.b.g.visible = show || C.b.g.position.distanceTo(player.pos) < 600; for (const w of C.b.wheels || []) if (w.spin) w.spin.rotation.x += C.v*dt/(w.r || 0.3); }
+  for (const B of AGLIFE.boats) B.b.position.y = 0.05 + Math.sin(t*0.9 + B.ph)*0.08;
 }
 
 /* ================= story: The Navratna Map ================= */

@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 24 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 25 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -86,6 +86,10 @@ Chapters 2 (Vrindavan and the Prem Mandir) and 3 (Jaipur) are next, in the same 
 Agra is its own region of the map, reached by train from Sagar Nagar East bus stand (press E at the blue marker or the travel point) or with **Travel** in the journal (O). The minimap and the M map switch to Agra while you are there.
 - **The Taj Mahal**, built to its real proportions: the red sandstone riverfront terrace above the Yamuna, the 95 m marble plinth with a staircase you can climb, the chamfered mausoleum with its great iwans and calligraphy, the drum, the onion dome and gilded finial, four chhatris, four minarets with balconies, the char bagh with its reflecting channel, fountains and cypress avenues, the raised marble tank, the red sandstone mosque and jawab with white domes, the enclosure walls and corner pavilions, and the Great Gate with its row of chhatris that you walk through.
 - **Agra Fort**: red sandstone walls with crenellations and round bastions on a rise by the river, the Amar Singh Gate with tile work and chhatris, the Diwan-i-Am's pillared hall, the white marble Khas Mahal with golden roofs, and the Musamman Burj looking out at the Taj.
+- **Life in Agra:** tourists in saris, kurtas and travel clothes strolling the Taj garden and posing for photos by day; troops of monkeys at the fort gate, the Taj's walls and the bazaar that scatter when you run at them; autos, bikes, cars and a bus on the Taj road; fishing boats on the Yamuna; Mehtab Bagh, the moonlight garden across the river.
+- **Old Agra:** the Jama Masjid facing the fort, red sandstone with its white chevron-striped domes and a grand stair; Kinari Bazaar, a street of stalls under striped awnings; Mughal chhatris on the old city's rooftops; buildings in sandstone, ochre and terracotta tones; the Jahangiri Mahal and Delhi Gate in the fort.
+- **The Taj garden:** box hedges and flower beds in the Mughal pattern, a low marble tank with a lotus fountain and the marble bench in front of it, fine fountain jets along the channel.
+- **Night:** a full moon and a deep-blue starry sky (everywhere in the game), with the Taj's marble catching the moonlight.
 - **Agra city** with low-rise streets, traffic and people; **Agra Cantt** station with a train at the platform; **Rafiq Guest House** in Taj Ganj; the Yamuna Kinara road from the fort to the Taj; the Braj plains with mustard and wheat fields, sandy riverbanks and the Aravalli foothills to the south-west.
 
 **How missions work:** a blue marker shows where the next mission starts; press **E** there. A yellow beam marks your objective (also on the minimap and the M map). E talks, uses things and skips dialogue; **O** opens the story journal with the illustrated Navratna map. Failed missions retry from the last checkpoint. Progress and money are saved in the browser; sleeping in your bed at home saves too.
