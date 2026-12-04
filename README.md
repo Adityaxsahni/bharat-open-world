@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 28 · Banaras, Bihar and Chapter 4"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 29 · the Himalaya and Chapter 5"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -98,7 +98,26 @@ An original adventure thriller told in GTA-style chapters and missions.
 3. *Ganga Chase*: Bunty grabs the brass plate and runs for Ramnagar Fort in a speedboat. Catch him in Bhola's motorboat and stay alongside while Bhola reaches for it.
 4. *Ruins of Nalanda*: drive Meera's jeep across the Malviya bridge into Bihar, meet the monk under the Bodhi tree at Bodh Gaya, search the cells of Nalanda's ruined monastery at night for the yellow sapphire, and lose Malhotra's men on the highway.
 
-Chapter 5 (Shimla, Mussoorie & Uttarakhand) is next.
+**Playable now: Chapter 5, Clouds and Pines (Shimla, Mussoorie & Uttarakhand)**, four missions:
+1. *Queen of the Hills*: ride the toy train up to Shimla, meet Colonel Negi, Dadaji's school friend, by Christ Church on the Ridge, then race Bunty up the steps of Jakhoo hill to the letter Dadaji hid among the bells under the giant Hanuman.
+2. *Gun Hill*: drive the hairpin road from Dehradun up to Mussoorie, ride the ropeway to Gun Hill at sunset, and read the Morse code that Dadaji flashes with his shaving mirror from across the valley.
+3. *Deodar Lodge*: at midnight, slip past the torches of Malhotra's men to the east wing of the lodge among the deodars, find Dadaji's notebook, then run for Meera's jeep.
+4. *Snows of Kedarnath*: cross Laxman Jhula at dawn, drive up the Ganga and the Mandakini valley to Gaurikund, trek through the snow from one warming fire to the next, and find the diamond under Bhim Shila before Malhotra's helicopter takes off.
+
+Chapter 6 (Jammu, Kashmir & Ladakh) is next.
+
+Build 29 also fixes *Race to Amber* (Chapter 3): Malhotra's convoy could follow the wrong road once new regions added their own roads.
+
+### The Himalaya: Shimla, Mussoorie & Uttarakhand
+North of Agra over a new Yamuna bridge, by train to Haridwar Junction, or with **Travel** in the journal once Chapter 4 is done:
+- **Haridwar**: Har Ki Pauri with its stepped ghats, clock tower island and footbridge, the evening diyas on the river, and the Mansa Devi temple on its hill with a ropeway.
+- **Rishikesh**: the Laxman Jhula and Ram Jhula suspension bridges, the thirteen-storey Tera Manzil temple, the Parmarth ashram ghat, and rafts on the Ganga.
+- **Dehradun**: the Doon valley, the clock tower and the red-brick Forest Research Institute.
+- **Mussoorie**: the Mall from Library Chowk to Kulri, Christ Church, the Landour clock tower, Gun Hill with its stalls, telescope and ropeway, Kempty Falls, and Deodar Lodge in the forest across the valley.
+- **Shimla**: the Ridge with Christ Church, Scandal Point, the Gaiety theatre and houses stacked down the slopes, the Viceregal Lodge, and the giant Hanuman of Jakhoo with its monkeys.
+- **The toy train**: the narrow-gauge line from Kalka up to Shimla over stone arch bridges.
+- **Kedarnath**: the stone temple under snow peaks, Bhim Shila, the trek from Gaurikund with porters' fires, and snow that falls above the tree line.
+- Pine and deodar forests, hairpin roads with traffic, and air that gets colder as you climb.
 
 ### Banaras & Bihar
 East of Agra by the Grand Trunk road, by train to Varanasi Junction, or with **Travel** in the journal once Chapter 3 is done:
