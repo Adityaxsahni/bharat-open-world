@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 26 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 27 · Jaipur and Chapter 3"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -86,7 +86,23 @@ An original adventure thriller told in GTA-style chapters and missions.
 3. *Lights of Prem Mandir*: at the evening light show, cross the temple garden to Murli without Malhotra's men seeing you.
 4. *Raas in Nidhivan*: float a diya at the Keshi Ghat aarti, then slip into Nidhivan at midnight, follow the sound of the flute to the hollow tulsi tree that hides the emerald, and escape by boat.
 
-Chapter 3 (Jaipur) is next.
+**Playable now: Chapter 3, City of Winds (Jaipur)**, four missions:
+1. *Pink City*: Rafiq sends you west to Jaipur. Meet Inspector Meera, then study the Hawa Mahal and photograph the one jharokha whose lattice is closed.
+2. *Shadow of the Sun*: at Jantar Mantar, wait for noon and stand on the meridian stone where the Samrat Yantra's shadow points.
+3. *Race to Amber*: Malhotra's convoy is heading for Amber Fort. Beat his SUV up the hill road to the fort gate in Meera's jeep.
+4. *Hall of Mirrors*: at night, sneak past the guards into Amber's Sheesh Mahal, find the star among a thousand mirrors that hides the ruby, face Malhotra and his helicopter, and escape into Maota lake to Meera at Kesar Kyari.
+
+Chapter 4 (Banaras & Bihar) is next.
+
+### Jaipur
+West of Agra by the Agra–Jaipur road (or the M map):
+- **Hawa Mahal**: the pink sandstone "Palace of Winds", five storeys of honeycomb jharokhas with tiny latticed windows and domed chhatris.
+- **Jantar Mantar**: the stone observatory with the giant Samrat Yantra sundial and its meridian line.
+- **City Palace**: courtyards, cream and pink pavilions with chhatris beside the old city.
+- **Pink City walls**: crenellated walls with gates around the old city grid, its houses tinted terracotta pink.
+- **Jal Mahal**: the water palace floating in Man Sagar lake.
+- **Nahargarh Fort**: on the ridge above the city, with walls running along the hills.
+- **Amber Fort**: an ochre hill fort above Maota lake, reached by a winding ramp: terraces, Ganesh Pol, Diwan-i-Aam, the mirrored Sheesh Mahal, ridge walls and the Kesar Kyari garden island.
 
 ### Vrindavan
 Up the Yamuna from Agra (by the Agra–Vrindavan road, or the M map):
