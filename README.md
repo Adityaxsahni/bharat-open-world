@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 27 · Jaipur and Chapter 3"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 28 · Banaras, Bihar and Chapter 4"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -92,7 +92,25 @@ An original adventure thriller told in GTA-style chapters and missions.
 3. *Race to Amber*: Malhotra's convoy is heading for Amber Fort. Beat his SUV up the hill road to the fort gate in Meera's jeep.
 4. *Hall of Mirrors*: at night, sneak past the guards into Amber's Sheesh Mahal, find the star among a thousand mirrors that hides the ruby, face Malhotra and his helicopter, and escape into Maota lake to Meera at Kesar Kyari.
 
-Chapter 4 (Banaras & Bihar) is next.
+**Playable now: Chapter 4, The Eternal Flame (Banaras & Bihar)**, four missions:
+1. *City of Light*: take the train to Varanasi Junction, walk down Dashashwamedh Ghat to Bhola the boatman, row north to Manikarnika and find Dadaji's mark on the river side of the leaning Ratneshwar temple.
+2. *Seven Lamps*: at the evening Ganga aarti, find the one lamp of seven that burns gold and search under its platform without the priests or Malhotra's men noticing.
+3. *Ganga Chase*: Bunty grabs the brass plate and runs for Ramnagar Fort in a speedboat. Catch him in Bhola's motorboat and stay alongside while Bhola reaches for it.
+4. *Ruins of Nalanda*: drive Meera's jeep across the Malviya bridge into Bihar, meet the monk under the Bodhi tree at Bodh Gaya, search the cells of Nalanda's ruined monastery at night for the yellow sapphire, and lose Malhotra's men on the highway.
+
+Chapter 5 (Shimla, Mussoorie & Uttarakhand) is next.
+
+### Banaras & Bihar
+East of Agra by the Grand Trunk road, by train to Varanasi Junction, or with **Travel** in the journal once Chapter 3 is done:
+- **The ghats**: eleven stepped ghats along the curve of the Ganga from Panchganga to Assi, with real step-by-step stairs you can walk, cane umbrellas, platforms at the water and moored boats, below a wall of colourful palaces: Darbhanga, Chet Singh, the Nepali temple, Kedareshwar.
+- **Dashashwamedh Ghat**: the evening Ganga aarti on seven platforms, with priests, brass lamps and a crowd on the steps.
+- **Manikarnika**: the burning ghat with log stacks, pyres, smoke and the eternal flame, and the leaning Ratneshwar temple at the water.
+- **Kashi Vishwanath**: the gold shikhara and its corridor to the river, in the old city of narrow galis and thousands of houses with roof tanks.
+- **Malviya bridge**: the double-deck truss bridge over the Ganga; **Ramnagar Fort** on the far bank; **Varanasi Junction** station.
+- **Sarnath**: the Dhamek Stupa in a deer park.
+- **Bodh Gaya**: the Mahabodhi temple with its tower, stone railing, the Bodhi tree hung with prayer flags, and a seated Buddha.
+- **Nalanda**: the red-brick ruins of the great university: monastery quadrangles, rows of cells and the Sariputta stupa.
+- Pilgrims and monks, rowing boats on the river, monkeys, deer at Sarnath, and traffic of autos, bikes and cars.
 
 ### Jaipur
 West of Agra by the Agra–Jaipur road (or the M map):
