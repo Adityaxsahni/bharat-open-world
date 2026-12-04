@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 29 · the Himalaya and Chapter 5"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 30 · Kashmir, Ladakh and Chapter 6"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -104,9 +104,26 @@ An original adventure thriller told in GTA-style chapters and missions.
 3. *Deodar Lodge*: at midnight, slip past the torches of Malhotra's men to the east wing of the lodge among the deodars, find Dadaji's notebook, then run for Meera's jeep.
 4. *Snows of Kedarnath*: cross Laxman Jhula at dawn, drive up the Ganga and the Mandakini valley to Gaurikund, trek through the snow from one warming fire to the next, and find the diamond under Bhim Shila before Malhotra's helicopter takes off.
 
-Chapter 6 (Jammu, Kashmir & Ladakh) is next.
+**Playable now: Chapter 6, Roof of the World (Jammu, Kashmir & Ladakh)**, four missions:
+1. *Paradise on Earth*: take the train to Jammu Tawi, drive Meera's jeep up the Banihal road and through the Jawahar Tunnel into the Kashmir valley, then sail across Dal Lake to find the houseboat with the blue lotus, where Rasool Chacha has Dadaji's riddle.
+2. *Garden of Joy*: at dusk, climb the twelve terraces of Nishat Bagh past Malhotra's men to the spring at the top, then outrun Bunty's speedboat across the lake to Char Chinar.
+3. *Over the Zoji La*: race a snowstorm over the Zoji La into Ladakh, find Angmo in Leh bazaar, and use her binoculars from the Leh Palace steps to spot Malhotra's jeeps on the Pangong road.
+4. *Roof of the World*: at dawn, find the sapphire in the one chorten with a blue band below Thiksey, then chase Malhotra on a motorbike to the shore of Pangong Tso.
 
-Build 29 also fixes *Race to Amber* (Chapter 3): Malhotra's convoy could follow the wrong road once new regions added their own roads.
+Chapter 7 (Darjeeling, Meghalaya & the North-East) is next.
+
+Build 30 also fixes the music: pressing Play twice could start a second audio engine and stop the game.
+
+### Jammu, Kashmir & Ladakh
+North-west of the Himalaya, by train to Jammu Tawi, or with **Travel** in the journal once Chapter 5 is done:
+- **Jammu**: Jammu Tawi station, the Raghunath Mandir with its gilded spires, and Bahu Fort on its hill.
+- **Katra and Vaishno Devi**: the Darshani Deodi gate and the trek up Trikuta hill to the Bhawan and the holy cave.
+- **The Banihal road**: hairpins over the Pir Panjal and the lit Jawahar Tunnel under the pass.
+- **Srinagar**: the Jhelum with its bridges and old wooden houses, Lal Chowk's clock tower, Hari Parbat fort and the Shankaracharya temple on its hill.
+- **Dal Lake**: rows of carved houseboats, shikaras gliding past, the shikara ghat on the Boulevard, floating gardens, Char Chinar island and the white Hazratbal shrine.
+- **Nishat Bagh**: the Mughal garden's twelve terraces with flower beds, a water channel, fountains and autumn chinars.
+- **Gulmarg and Sonamarg**: the meadow huts, St Mary's church and the gondola, and Sonamarg's tents.
+- **Ladakh**: the Zoji La, Leh with its palace, bazaar and Shanti Stupa, golden poplars along the Indus, Thiksey monastery and its chortens, Khardung La, and the blue water of Pangong Tso.
 
 ### The Himalaya: Shimla, Mussoorie & Uttarakhand
 North of Agra over a new Yamuna bridge, by train to Haridwar Junction, or with **Travel** in the journal once Chapter 4 is done:

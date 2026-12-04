@@ -224,7 +224,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '29', CHAR_V = '22';
+const BUILD = '30', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -872,7 +872,7 @@ function vegetate(ch, cx, cz){
     if (h > sl - 20){ if (u < 0.015 && near) add('rock', x, h, z, 1 + r()*2.5); continue; }
     if (Math.abs(x - HOME.x) < 36 && Math.abs(z - HOME.z) < 30) continue;
     if (x > 30000 && (agraNoVeg(x, z) || (z > -3600 && r() < 0.6))) continue;
-    if (x > 30000 && z < -3600){ const tl = himTL(x - AG.x, z); if (h > tl){ if (u < 0.012 && near) add('rock', x, h, z, 0.8 + r()*2); continue; } const fh = Math.max(smoothstep(0, 0.22, forestN(x, z)), 0.35), hi = h > 70, p = (hi ? 0.62 : 0.3)*fh;
+    if (x > 30000 && z < -3600){ const tl = korTL(x - AG.x, z); if (h > tl){ if (u < 0.012 && near) add('rock', x, h, z, 0.8 + r()*2); continue; } const fh = Math.max(smoothstep(0, 0.22, forestN(x, z)), 0.35), hi = h > 70, p = (hi ? 0.62 : 0.3)*fh;
       if (u < p) add(near ? (hi ? (h > tl - 80 ? 'snowpine' : 'conifer') : (r() < 0.25 ? 'conifer' : 'broad')) : (hi ? 'lowcon' : 'lowbroad'), x, h, z, 0.8 + r()*0.7); else if (u < p + 0.03 && near) add(slope > 0.35 ? 'rock' : 'bush', x, h, z, 0.6 + r()*0.8); continue; }
     const f = smoothstep(0, 0.22, forestN(x, z));
     const coast = coastZ(x) - z;
@@ -3996,6 +3996,7 @@ function setupTouch(){
 /* ================= audio ================= */
 const AUD = { ctx: null };
 function startAudio(){
+  if (AUD.ctx){ AUD.ctx.resume?.(); return; }
   try {
     const a = new (window.AudioContext || window.webkitAudioContext)(); AUD.ctx = a;
     const master = a.createGain(); master.gain.value = 0.5; master.connect(a.destination);
@@ -4166,7 +4167,7 @@ let lastWhere = '';
 function updateHUD(){
   const p = player, h = H(p.pos.x, p.pos.z), where = regionName(p.pos.x, p.pos.z, h);
   if (where !== lastWhere){ $('#where').textContent = where; lastWhere = where; }
-  const hh = Math.floor(W.time), mm = Math.floor((W.time - hh)*60), ST = SEASON_T[seasonNow()], temp = Math.round(lerp(ST[0], ST[1], U.night.value) - Math.max(0, p.pos.y)*0.0065 - (p.pos.x > 30000 && p.pos.z < -3700 ? Math.max(0, p.pos.y)*(p.pos.z < -6800 ? 0.045 : 0.025) : 0) - (W.weather === 'rain' ? 3 : 0) - W.fog*2);
+  const hh = Math.floor(W.time), mm = Math.floor((W.time - hh)*60), ST = SEASON_T[seasonNow()], temp = Math.round(lerp(ST[0], ST[1], U.night.value) - Math.max(0, p.pos.y)*0.0065 - (p.pos.x > 30000 && p.pos.z < -3700 ? Math.max(0, p.pos.y)*(p.pos.z < -6800 ? 0.045 : 0.025) : 0) - (p.pos.x > 30000 && p.pos.x - AG.x < -2400 && p.pos.z < -5300 && p.pos.y < 120 ? 6 : 0) - (W.weather === 'rain' ? 3 : 0) - W.fog*2);
   $('#clock').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${{ clear: 'Clear', cloudy: 'Cloudy', rain: seasonNow() === 'monsoon' ? 'Monsoon rain' : 'Rain', storm: 'Thunderstorm', fog: 'Fog', haze: 'Haze' }[WX.kind] || 'Clear'} · ${temp}°C${p.mode === 'swim' && p.swimDepth > 0.5 ? ` · ${p.swimDepth.toFixed(0)} m deep` : ''}`;
   $('#hp i').style.width = clamp(p.health, 0, 100) + '%'; $('#st i').style.width = clamp(p.stamina, 0, 100) + '%';
   if (p.veh){ const v = p.veh; $('#vspd').textContent = Math.round(v.speed*3.6); $('#vextra').textContent = v.kind === 'plane' ? `ALT ${Math.round(v.pos.y)} m · THR ${Math.round(v.throttle*100)}%` : v.kind === 'heli' ? `ALT ${Math.round(v.pos.y)} m` : ''; }
@@ -4216,6 +4217,7 @@ function agraH(x, z){
   h = jaipurH(lx, lz, h);
   h = banLand(lx, lz, h);
   h = himH(lx, lz, h);
+  h = korH(lx, lz, h);
   // floodplain lowered towards the river
   const yz = yamunaZ(lx), dzr = Math.abs(lz - yz), W = 42, pastSangam = lx > 5600 && lx > gangaX(lz) - 30;
   if (!pastSangam) h = lerp(Math.min(h, 6.8), h, smoothstep(W + 40, W + 300, dzr));
@@ -4238,7 +4240,7 @@ function agraH(x, z){
   { const ax = Math.max(0, Math.abs(lx - TAJ.lx) - 160), az = Math.max(0, lz - 300); if (lz > -284 || Math.abs(lx - TAJ.lx) > 160){ const ad = Math.hypot(ax, az); if (lz > -284 && ad < 60) h = lerp(TAJ.y0, h, smoothstep(0, 60, ad)); } }
   return banWater(lx, lz, h);
 }
-const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30) || (Math.abs(lx - JAMA.lx) < 90 && Math.abs(lz - JAMA.lz) < 280) || (Math.abs(lx - MEHTAB.lx) < 160 && Math.abs(lz - MEHTAB.lz) < 140) || vrinNoVeg(x, z) || jaiNoVeg(x, z) || banNoVeg(x, z) || himNoVeg(x, z); };
+const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30) || (Math.abs(lx - JAMA.lx) < 90 && Math.abs(lz - JAMA.lz) < 280) || (Math.abs(lx - MEHTAB.lx) < 160 && Math.abs(lz - MEHTAB.lz) < 140) || vrinNoVeg(x, z) || jaiNoVeg(x, z) || banNoVeg(x, z) || himNoVeg(x, z) || korNoVeg(x, z); };
 function agraColor(x, z, h, ny, c, forMap){
   const lx = x - AG.x, n1 = noise2(lx/140, z/140), n2 = noise2(lx/31, z/31);
   // dusty Braj plains with mustard, wheat and fallow fields
@@ -4249,11 +4251,12 @@ function agraColor(x, z, h, ny, c, forMap){
   if (lx > 5200){ const dg = lx - gangaX(z); if (dg > -GANGA_W - 40 && !(dg < 0 && z > GHZ0 - 60 && z < GHZ1 + 60)) c.lerp(TC.sand, (1 - smoothstep(GANGA_W + 200, GANGA_W + 480, Math.abs(dg)))*0.9); }
   if (z < -3300) himTint(lx, z, h, ny, c);
   c.lerp(TC.rock, smoothstep(0.25, 0.45, 1 - ny)*0.8);
+  if (z < -3300) korTint(lx, z, h, ny, c);
   if (CITIES.some(C => Math.hypot(x - C.x, z - C.z) < C.r + 30 && Math.abs(h - C.h) < 0.6)) c.copy(TC.city);
   const k = 1 + n2*0.06; c.r *= k; c.g *= k; c.b *= k; return c;
 }
 function agraRegionName(x, z){
-  const vn = himRegionName(x, z) || vrinRegionName(x, z) || jaiRegionName(x, z) || banRegionName(x, z); if (vn) return vn;
+  const vn = korRegionName(x, z) || himRegionName(x, z) || vrinRegionName(x, z) || jaiRegionName(x, z) || banRegionName(x, z); if (vn) return vn;
   const lx = x - AG.x, lz = z;
   if (Math.abs(lx - TAJ.lx) < 170 && lz > -290 && lz < 420) return 'Taj Mahal';
   if (Math.hypot(lx - GUEST.lx, lz - GUEST.lz) < 120) return 'Taj Ganj';
@@ -4469,7 +4472,7 @@ function buildAgraTown(){
   new Vehicle('auto', S.x + 40, S.z - 12, Math.PI/2); new Vehicle('moto', S.x + 50, S.z - 12, Math.PI/2, { color: 0xc0392b }); new Vehicle('hatch', S.x + 62, S.z - 14, Math.PI/2);
   new Vehicle('moto', G.x + 12, G.z - 10, 0, { color: 0x2f6fa8 }); new Vehicle('auto', G.x - 14, G.z - 12, 0);
 }
-function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } try { buildAgraPolish(); } catch (e){ console.warn('Agra polish:', e); } buildVrindavan(); buildJaipur(); buildBanaras(); buildHimalaya(); }
+function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } try { buildAgraPolish(); } catch (e){ console.warn('Agra polish:', e); } buildVrindavan(); buildJaipur(); buildBanaras(); buildHimalaya(); buildKashmir(); }
 
 // ---------- the Agra map (minimap and M map) ----------
 const agraMap = document.createElement('canvas'); agraMap.width = agraMap.height = MAPN;
@@ -4480,7 +4483,7 @@ async function paintAgraMap(){
   sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, MAPN, MAPN);
   const M = (lx, lz) => [W2M(lx), W2M(lz)];
   g.strokeStyle = '#f0b429'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const R of AROADS){ g.beginPath(); R.pts.forEach((p, i) => { const [a, b] = M(p[0], p[1]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
-  for (const G of [CG3, CG4, CG5, CG6, CG7, CG8]){ g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } } }
+  for (const G of [CG3, CG4, CG5, CG6, CG7, CG8, CG9, CG10]){ g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } } }
   g.fillStyle = '#ffffff'; for (const p of [PREM, ISKCON]){ const [a, b] = M(p.x - AG.x, p.z); g.fillRect(a - 4, b - 4, 8, 8); } g.fillStyle = '#a8573a'; { const [a, b] = M(KESHI.lx, KESHI.zt); g.fillRect(a - 6, b - 2, 12, 4); }
   g.fillStyle = '#f6f1e8'; let [u, v] = M(TAJ.lx, TAJ.lz); g.fillRect(u - 5, v - 5, 10, 10); g.fillStyle = '#9e4a32'; [u, v] = M(AFORT.lx, AFORT.lz); g.beginPath(); g.arc(u, v, 8, 0, 7); g.fill();
   g.strokeStyle = '#c9a27a'; g.lineWidth = 3; g.beginPath(); for (let z = GHZ0; z <= GHZ1; z += 40){ const [a, b] = M(ghatXw(z) - GDEPTH/2, z); z === GHZ0 ? g.moveTo(a, b) : g.lineTo(a, b); } g.stroke();
@@ -4627,7 +4630,7 @@ function updateAgraLife(dt, t){
   // traffic on the Taj road
   for (const C of AGLIFE.cars){ const show = near && C.b.g.position.distanceTo(player.pos) < 600; C.s += C.dir*C.v*dt; const [x, z, a] = roadAt(AGLIFE.road, C.s), off = C.dir > 0 ? 2.2 : -2.2, nx = Math.cos(a), nz = -Math.sin(a); C.b.g.position.set(x + nx*off, groundAt(x, z) + 0.05, z + nz*off); C.b.g.rotation.y = C.dir > 0 ? a : a + Math.PI; C.b.g.visible = show || C.b.g.position.distanceTo(player.pos) < 600; for (const w of C.b.wheels || []) if (w.spin) w.spin.rotation.x += C.v*dt/(w.r || 0.3); }
   for (const B of AGLIFE.boats) B.b.position.y = 0.05 + Math.sin(t*0.9 + B.ph)*0.08;
-  updatePremShow(t); updateDiyas(dt); updateHeliOut(dt); updateBanaras(dt, t); updateHimalaya(dt, t);
+  updatePremShow(t); updateDiyas(dt); updateHeliOut(dt); updateBanaras(dt, t); updateHimalaya(dt, t); updateKashmir(dt, t);
 }
 
 /* ================= Vrindavan: Krishna's town on the Yamuna, upstream of Agra ================= */
@@ -6283,6 +6286,511 @@ function updateHimalaya(dt, t){
   const HO = HIMV.heliOut; if (HO){ HO.t += dt; const v = HO.v; v.pos.y += dt*(HO.t < 4 ? 3 : 8); if (HO.t > 3){ v.pos.x -= dt*22; v.pos.z -= dt*16; } v.yaw = Math.atan2(-22, -16); v.rotorSpeed = 30; v.vel && v.vel.set(0, 0, 0); v.place && v.place(); if (HO.t > 45){ dropVehicle(v); HIMV.heliOut = null; } }
 }
 
+/* ================= Jammu, Kashmir and Ladakh ================= */
+// North-west of the plains: Jammu on the last flat ground, Katra and the Vaishno Devi shrine on Trikuta hill, the
+// Pir Panjal range crossed by the Banihal road and the Jawahar Tunnel, the Kashmir valley with Srinagar, the Jhelum,
+// Dal Lake and its houseboats and the Mughal gardens, Gulmarg up on the Pir Panjal, Sonamarg and the Zoji La pass,
+// and beyond it the cold desert of Ladakh: Leh, its palace and stupa, Thiksey monastery and Pangong Tso.
+const KP = (lx, lz, h, extra) => Object.assign({ lx, lz, h, x: AG.x + lx, z: lz }, extra || {});
+const JMU = { name: 'Jammu', lx: -6650, z: -3820, r: 280, h: 14, lowrise: true }; JMU.x = AG.x + JMU.lx; JMU.reserve = [[JMU.x, JMU.z, 48]];
+const CG10 = { city: JMU, ox: JMU.x - 280, oz: JMU.z - 280, size: 560, P: 110, road: 14, N: 142, cell: 560/142, mask: null, trees: null, lamps: [], parking: null };
+const SXR = { name: 'Srinagar', lx: -6000, z: -6300, r: 300, h: 9, lowrise: true }; SXR.x = AG.x + SXR.lx;
+SXR.clock = [SXR.x + 150, SXR.z + 170]; SXR.reserve = [[SXR.clock[0], SXR.clock[1], 26]];
+const CG9 = { city: SXR, ox: SXR.x - 300, oz: SXR.z - 300, size: 600, P: 110, road: 14, N: 152, cell: 600/152, mask: null, trees: null, lamps: [], parking: null };
+CITIES.push(JMU, SXR); GRIDS.push(CG10, CG9);
+const JTS = KP(-6250, -3600, 14);                       // Jammu Tawi station
+const BAHU = KP(-6050, -4000, 42);                      // Bahu Fort
+const KTR = KP(-5700, -4300, 48);                       // Katra
+const VSD = KP(-5450, -4820, 240);                      // the Vaishno Devi Bhawan
+const KSV = { lx: -6000, lz: -6150, rx: 1900, rz: 720, h: 8 };   // the Kashmir valley floor
+const DAL = { lx: -4950, lz: -6250, rx: 520, rz: 360 };
+const CHC = KP(-4900, -6150, 1.3);                      // Char Chinar island
+const NSH = { x0: -4380, lz: -6250, n: 12, step: 28, rise: 2.6, h0: 3, hw: 55 }; NSH.x1 = NSH.x0 + NSH.n*NSH.step; NSH.top = NSH.h0 + (NSH.n - 1)*NSH.rise;
+const HZB = KP(-5300, -6560, 6);                        // Hazratbal
+const SHK = KP(-4500, -5810, 110);                      // Shankaracharya hill
+const HPB = KP(-6250, -6720, 62);                       // Hari Parbat
+const GLM = KP(-7450, -5350, 170, { r: 150 });                      // Gulmarg
+const SNM = KP(-4300, -6950, 70, { r: 150 });                       // Sonamarg
+const ZJL = KP(-3900, -7420, 430);                      // Zoji La
+const LEH = KP(-2650, -7580, 432);
+const LPAL = KP(-2660, -7760, 470), SHS = KP(-2950, -7720, 472), THK = KP(-2250, -7520, 474);
+const PNG = { lx: -1650, lz: -7720, rx: 520, rz: 150, w: 428 }; PNG.x = AG.x + PNG.lx; PNG.z = PNG.lz;
+const KHD = KP(-2560, -8180, 600);                      // Khardung La
+const COL = { lx: -6450, lz: -5050, h: 250, road: 195, s: -4920, n: -5180 };           // the Banihal saddle, where the Jawahar Tunnel goes through
+const LDKV = [[-2500, -7500, 1300, 260], [-2650, -7650, 420, 230], [-1650, -7720, 640, 240]];   // Ladakh's valley floors
+const dalE = (lx, lz) => Math.hypot((lx - DAL.lx)/DAL.rx, (lz - DAL.lz)/DAL.rz) + 0.03*noise2(lx/120, lz/120);
+const dalShoreX = (lz, side) => DAL.lx + side*DAL.rx*Math.sqrt(Math.max(0, 1 - ((lz - DAL.lz)/DAL.rz)**2));
+const dalShoreZ = (lx, side) => DAL.lz + side*DAL.rz*Math.sqrt(Math.max(0, 1 - ((lx - DAL.lx)/DAL.rx)**2));
+const pngE = (lx, lz) => Math.hypot((lx - PNG.lx)/PNG.rx, (lz - PNG.lz)/PNG.rz);
+const smoothLine = (C, step, passes = 3) => { const P = []; for (let i = 0; i < C.length - 1; i++){ const n = Math.ceil(Math.hypot(C[i + 1][0] - C[i][0], C[i + 1][1] - C[i][1])/step); for (let k = 0; k < n; k++){ const t = k/n; P.push([lerp(C[i][0], C[i + 1][0], t), lerp(C[i][1], C[i + 1][1], t), lerp(C[i][2] ?? 0, C[i + 1][2] ?? 0, t)]); } } P.push([...C[C.length - 1].slice(0, 2), C[C.length - 1][2] ?? 0]);
+  for (let p = 0; p < passes; p++) for (let i = 1; i < P.length - 1; i++){ P[i][0] = (P[i - 1][0] + 2*P[i][0] + P[i + 1][0])/4; P[i][1] = (P[i - 1][1] + 2*P[i][1] + P[i + 1][1])/4; } return P; };
+const JHEL = { pts: smoothLine([[-3300, -5620], [-4300, -5580], [-5000, -5700], [-5600, -5860], [-6300, -5880], [-7000, -6050], [-7850, -6380]], 20) };
+const INDUS = { pts: smoothLine([[-3200, -7380, 424], [-2800, -7400, 424], [-2400, -7380, 424], [-1900, -7350, 424], [-1400, -7320, 424]], 20) };
+const JHELG = segIndex([JHEL], 220), INDG = segIndex([INDUS], 40);
+const KPADS = [
+  { x: JMU.lx, z: JMU.z, r: JMU.r, h: JMU.h, b: 150 }, { x: JTS.lx, z: JTS.lz + 12, hx: 130, hz: 40, h: JTS.h, b: 60 },
+  { x: KTR.lx, z: KTR.lz, r: 110, h: KTR.h, b: 120 }, { x: VSD.lx, z: VSD.lz, hx: 70, hz: 34, h: VSD.h, b: 110 },
+  { x: SXR.lx, z: SXR.z, r: SXR.r, h: SXR.h, b: 120 }, { x: HZB.lx, z: HZB.lz, r: 60, h: HZB.h, b: 60 },
+  { x: GLM.lx, z: GLM.lz, r: 150, h: GLM.h, b: 170 }, { x: SNM.lx, z: SNM.lz, r: 150, h: SNM.h, b: 160 },
+  { x: ZJL.lx, z: ZJL.lz, r: 45, h: ZJL.h, b: 130 }, { x: LEH.lx, z: LEH.lz, r: 120, h: LEH.h, b: 90 },
+  { x: KHD.lx, z: KHD.lz, r: 30, h: KHD.h, b: 120 }
+];
+const KHILLS = [[BAHU, 45, 150], [SHK, 20, 170], [HPB, 40, 170], [LPAL, 30, 110], [SHS, 26, 120], [THK, 16, 110]];
+const KPATHS = []; let KPATHG = new Map();
+// how much of the ground is Kashmir's: everything west of Shimla's hills, and Ladakh north of them
+const korW = (lx, lz) => lz > -3300 ? 0 : Math.max(1 - smoothstep(-2750, -2150, lx), smoothstep(-6950, -7250, lz)*(1 - smoothstep(-1100, -750, lx)));
+const ldkMask = (lx, lz) => smoothstep(-7050, -7320, lz)*(1 - smoothstep(-1100, -800, lx))*smoothstep(-4700, -4300, lx);
+function ldkH(lx, lz){
+  let e = 9; for (const V of LDKV) e = Math.min(e, Math.hypot((lx - V[0])/V[2], (lz - V[1])/V[3])); e += 0.07*noise2(lx/300, lz/300);
+  const r = ridged(lx/800 - 6, lz/800 + 3, 4), n = fbm(lx/300 + 2, lz/300 - 5, 3);
+  return 430 + 4*n + smoothstep(0.95, 2.1, e)*(110 + 430*Math.pow(r, 1.4) + 60*n);
+}
+var KOR_ON = false;   // the Himalaya's roads sample the ground before this module has loaded
+function korH(lx, lz, h){
+  if (!KOR_ON || lz > -3300 || lx > -700) return h;
+  const w = korW(lx, lz); if (w <= 0) return h;
+  let k = h;
+  // the Pir Panjal: a high ridge between Jammu and the valley, with the Banihal saddle where the road crosses
+  if (lx < -3300 && lz < -4300 && lz > -6000){
+    const r = ridged(lx/900 + 5, lz/900 - 2, 4); k += Math.exp(-(((lz + 5050)/330)**2))*(1 - smoothstep(-4300, -3300, lx))*(140 + 240*r);
+  }
+  // the Banihal corridor: a notch through the range that the road climbs, with the ridge left standing over the tunnel
+  { const dx = Math.abs(lx - COL.lx); if (dx < 700 && lz < -4300 && lz > -5800){
+      const P = lz > COL.s ? lerp(COL.road, 40, smoothstep(COL.s, -4400, lz)) : lz < COL.n ? lerp(COL.road, KSV.h + 6, smoothstep(COL.n, -5750, lz)) : COL.road;
+      let cap = P + 0.3*Math.max(0, dx - 60); const tz = smoothstep(COL.s + 5, COL.s - 25, lz)*smoothstep(COL.n - 5, COL.n + 25, lz);
+      const kk = lerp(Math.min(k, cap), COL.h + 0.4*Math.max(0, dx - 80), tz);
+      k = lerp(k, kk, 1 - smoothstep(500, 700, dx)); } }
+  // the valley floor
+  { const e = Math.hypot((lx - KSV.lx)/KSV.rx, (lz - KSV.lz)/KSV.rz) + 0.06*noise2(lx/500, lz/500); if (e < 1.35) k = lerp(KSV.h + 1.5*noise2(lx/90, lz/90), k, smoothstep(0.85, 1.3, e)); }
+  // Ladakh: a high plateau of brown mountains
+  { const wl = ldkMask(lx, lz); if (wl > 0) k = lerp(k, ldkH(lx, lz), wl); }
+  h = lerp(h, k, w);
+  // hills with forts, temples and monasteries
+  for (const [P, r0, r1] of KHILLS){ const d = Math.hypot(lx - P.lx, lz - P.lz); if (d < r1){ const base = h; h = Math.max(h, lerp(P.h, base, smoothstep(r0, r1, d)) + 5*noise2(lx/25, lz/25)*smoothstep(r0, r0 + 25, d)*(1 - smoothstep(r1 - 25, r1, d))); } }
+  for (const P of KPADS){ const ad = P.r != null ? Math.max(0, Math.hypot(lx - P.x, lz - P.z) - P.r) : Math.hypot(Math.max(0, Math.abs(lx - P.x) - P.hx), Math.max(0, Math.abs(lz - P.z) - P.hz)); if (ad < P.b) h = lerp(P.h, h, smoothstep(0, P.b, ad)); }
+  // Dal Lake and Char Chinar
+  if (lz < -5850 && lz > -6650 && lx > -5550 && lx < -4350){ const de = dalE(lx, lz); if (de < 1.3){ h = de < 1 ? lerp(-4.5, 1.2, smoothstep(0.9, 1, de)) : lerp(1.2, h, smoothstep(1, 1.3, de));
+    const di = Math.hypot(lx - CHC.lx, lz - CHC.lz); if (di < 30) h = Math.max(h, lerp(CHC.h, -4.5, smoothstep(14, 26, di))); } }
+  // Nishat Bagh: twelve terraces climbing from the lake to the Zabarwan hills
+  if (lx > NSH.x0 - 40 && lx < NSH.x1 + 40 && Math.abs(lz - NSH.lz) < NSH.hw + 40){ const u = lx - NSH.x0, f = clamp(u/NSH.step, 0, NSH.n - 1), i = Math.floor(f), lv = Math.min(NSH.n - 1, i + smoothstep(0.86, 1, f - i)), ad = Math.hypot(Math.max(0, -u, u - NSH.n*NSH.step), Math.max(0, Math.abs(lz - NSH.lz) - NSH.hw)); h = lerp(NSH.h0 + lv*NSH.rise, h, smoothstep(0, 40, ad)); }
+  // the Jhelum, through a gorge in the east and across the valley floor
+  if (lz < -5450 && lz > -6500){ const m = segNear(JHELG, lx, lz); if (m && m[0] < 200){ const wide = 140*smoothstep(-4300, -3800, lx); h = lerp(-3.4, h, smoothstep(26, 44 + wide, m[0])); } }
+  // the Indus below Leh, and Pangong Tso
+  if (lz < -7250 && lz > -7450 && lx > -3300){ const m = segNear(INDG, lx, lz); if (m && m[0] < 30) h = lerp(421, h, smoothstep(9, 26, m[0])); }
+  if (lz < -7520 && lz > -7920 && lx > -2250 && lx < -1050){ const pe = pngE(lx, lz) + 0.04*noise2(lx/90, lz/90); if (pe < 1.25) h = pe < 1 ? lerp(PNG.w - 6, PNG.w + 0.6, smoothstep(0.85, 1, pe)) : lerp(PNG.w + 0.6, h, smoothstep(1, 1.25, pe)); }
+  // footpaths: the Vaishno Devi trek and the steps up the hills
+  if (!HPATHS.off && KPATHG.size){ const p = segNear(KPATHG, lx, lz); if (p && p[0] < p[2].blend) h = lerp(p[1], h, smoothstep(p[2].half, p[2].blend, p[0])); }
+  return h;
+}
+const korTL = (lx, lz) => lx < -2400 && lz < -4000 ? 320 : himTL(lx, lz);
+// ---------- roads ----------
+KOR_ON = true;
+// himFollow pins only hold at the ends of a route, so split the route at every pinned height in the middle
+function kFollow(ctrl, step, maxG, passes){
+  const pts = [], hs = [], pin = new Map(); let a = 0; maxG = maxG ?? 0.13;
+  if (ctrl[0][2] != null) pin.set(0, ctrl[0][2]);
+  for (let i = 1; i < ctrl.length; i++){ if (i < ctrl.length - 1 && ctrl[i][2] == null) continue; const R = himFollow(ctrl.slice(a, i + 1), step, maxG, passes); const k = pts.length ? 1 : 0; pts.push(...R.pts.slice(k)); hs.push(...R.hs.slice(k)); if (ctrl[i][2] != null) pin.set(pts.length - 1, ctrl[i][2]); a = i; }
+  // keep the grade within limits everywhere, holding the pinned heights fixed
+  for (const [i, v] of pin) hs[i] = v;
+  const gd = i => maxG*Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  for (let it = 0; it < 4; it++){ for (let i = 1; i < hs.length; i++) if (!pin.has(i)) hs[i] = clamp(hs[i], hs[i - 1] - gd(i), hs[i - 1] + gd(i)); for (let i = hs.length - 2; i >= 0; i--) if (!pin.has(i)) hs[i] = clamp(hs[i], hs[i + 1] - gd(i + 1), hs[i + 1] + gd(i + 1)); }
+  return { pts, hs: hs.map(y => Math.round(y*100)/100) };
+}
+const KROAD = {};
+const kGy = (lx, lz) => { const o = HPATHS.off; HPATHS.off = true; const y = agraH(AG.x + lx, lz); HPATHS.off = o; return y; };
+const jheZ = lx => { let best = 1e9, bz = -5880; for (let z = -5500; z > -6450; z -= 2){ const m = segNear(JHELG, lx, z); if (m && m[0] < best){ best = m[0]; bz = z; } } return bz; };
+{
+  const push = (name, R) => { R.h = R.hs[0]; KROAD[name] = R; AROADS.push(R); return R; };
+  push('klkJmu', kFollow([[KLK.lx - 60, KLK.lz - 14, KLK.h], [-1500, -3960], [-2500, -3900], [-3600, -3850], [-4700, -3880], [-5600, -3860], [JMU.lx + JMU.r + 10, JMU.z, JMU.h]], 16, 0.07));
+  push('jmuStn', { pts: [[JTS.lx, JTS.lz - 15], [JTS.lx - 50, JTS.lz - 160], [JMU.lx + JMU.r + 10, JMU.z]], hs: [JTS.h, JTS.h, JMU.h] });
+  push('ktr', kFollow([[-5600, -3860], [-5650, -4050], [KTR.lx, KTR.lz + 110, KTR.h]], 12, 0.1));
+  const jz = jheZ(-6150); KROAD.bridge = { x: -6150, z0: Math.round(jz + 46), z1: Math.round(jz - 46), y: 9 };
+  // the Banihal road: switchbacks up from Jammu, through the Jawahar Tunnel under the saddle, and down into the valley
+  push('banihal', kFollow([[JMU.lx, JMU.z - JMU.r - 10, JMU.h], [-6850, -4250], [-6150, -4330], [-6850, -4430], [-6150, -4530], [-6850, -4630], [-6200, -4730], [-6700, -4830], [COL.lx, COL.s, COL.road], [COL.lx, COL.lz, COL.road + 4], [COL.lx, COL.n, COL.road], [-6650, -5260], [-6250, -5340], [-6650, -5420], [-6250, -5500], [-6450, -5620], [KROAD.bridge.x, KROAD.bridge.z0 + 60], [KROAD.bridge.x, KROAD.bridge.z0, KROAD.bridge.y]], 12, 0.11, 8));
+  push('sxrIn', { pts: [[KROAD.bridge.x, KROAD.bridge.z1], [KROAD.bridge.x, -6040]], hs: [KROAD.bridge.y, SXR.h] });
+  push('gulmarg', kFollow([[-6200, -5700], [-6800, -5760], [-7300, -5800], [-7650, -5720], [-7250, -5640], [-7650, -5560], [GLM.lx + 40, GLM.lz - GLM.r - 5, GLM.h]], 12, 0.12, 8));
+  // the Boulevard round Dal Lake: Hazratbal, the houseboats, the south shore and on to Nishat Bagh
+  const bl = [[HZB.lx - 50, HZB.lz]]; for (let z = -6520; z <= -5980; z += 40) bl.push([Math.round(dalShoreX(z, -1) - 70), z]);
+  for (let x = -5320; x <= -4560; x += 60) bl.push([x, Math.round(dalShoreZ(x, 1) + 62)]);
+  for (let z = -6000; z >= -6230; z -= 46) bl.push([Math.round(dalShoreX(z, 1) + 32), z]); bl.push([NSH.x0 - 22, NSH.lz]);
+  push('blvd', kFollow(bl, 12, 0.05, 6));
+  push('sxrBlvd', kFollow([[SXR.lx + SXR.r + 10, SXR.z, SXR.h], [Math.round(dalShoreX(SXR.z, -1) - 70), SXR.z]], 12, 0.05));
+  push('snm', kFollow([[SXR.lx + 100, -6590, SXR.h], [-5500, -6760], [-4900, -6850], [SNM.lx - 150, SNM.lz + 20, SNM.h]], 14, 0.08));
+  push('zojila', kFollow([[SNM.lx, SNM.lz - SNM.r, SNM.h], [-3600, -7160], [-4250, -7230], [-3600, -7300], [-4200, -7370], [ZJL.lx - 20, ZJL.lz, ZJL.h]], 12, 0.13, 8));
+  push('lehRd', kFollow([[ZJL.lx + 40, ZJL.lz, ZJL.h], [-3550, -7520], [-3200, -7560], [-2850, -7580], [LEH.lx - 125, LEH.lz, LEH.h]], 14, 0.07));
+  push('thk', kFollow([[LEH.lx + 125, LEH.lz, LEH.h], [-2450, -7560], [-2420, -7520]], 12, 0.06));
+  push('png', kFollow([[-2420, -7520], [-2330, -7660], [-2150, -7640], [-1950, -7560], [-1700, -7542, PNG.w + 3]], 14, 0.06));
+  push('khd', kFollow([[-2500, -7690], [-2470, -7850], [-2700, -7930], [-2440, -8010], [-2700, -8090], [KHD.lx, KHD.lz + 30, KHD.h]], 12, 0.13, 8));
+}
+// ---------- footpaths (after the roads, so their ends meet the final ground) ----------
+{
+  KPATHS.push({ name: 'vsd', pts: himLinear([[KTR.lx + 20, KTR.lz - 112, KTR.h], [-5560, -4470], [-5680, -4560], [-5520, -4640], [-5650, -4720], [-5490, -4770], [VSD.lx - 10, VSD.lz + 36, VSD.h]]), half: 2.2, blend: 12, kind: 'trek' });
+  KPATHS.push({ name: 'shk', pts: himLinear([[-4530, -5992, kGy(-4530, -5992)], [-4580, -5930], [-4455, -5895], [-4560, -5860], [SHK.lx - 2, SHK.lz + 18, SHK.h]]), half: 1.6, blend: 9, kind: 'steps' });
+  KPATHS.push({ name: 'lpal', pts: himLinear([[-2660, -7698, LEH.h], [-2705, -7718], [-2628, -7734], [LPAL.lx, LPAL.lz + 27, LPAL.h]]), half: 1.6, blend: 8, kind: 'steps' });
+  KPATHS.push({ name: 'shs', pts: himLinear([[-2880, -7622, kGy(-2880, -7622)], [-2935, -7660], [-2895, -7680], [SHS.lx, SHS.lz + 24, SHS.h]]), half: 1.8, blend: 9, kind: 'steps' });
+  KPATHS.push({ name: 'thk', pts: himLinear([[-2372, -7520, kGy(-2372, -7520)], [-2310, -7542], [-2330, -7504], [THK.lx - 14, THK.lz, THK.h]]), half: 1.6, blend: 8, kind: 'steps' });
+  KPATHG = segIndex(KPATHS, 20);
+}
+function korPathAt(name){ return KPATHS.find(p => p.name === name); }
+const korNoVeg = (x, z) => { const lx = x - AG.x; if (z > -3300 || lx > -700 || korW(lx, z) <= 0) return false;
+  if (z < -7150 && lx > -4700) return !(Math.hypot(lx - LEH.lx, z - LEH.lz) < 300 && Math.hypot(lx - LEH.lx, z - LEH.lz) > 130 && z > -7700);
+  if (KPADS.some(P => P.r != null ? Math.hypot(lx - P.x, z - P.z) < P.r + 25 : Math.abs(lx - P.x) < P.hx + 25 && Math.abs(z - P.z) < P.hz + 25)) return true;
+  const p = segNear(KPATHG, lx, z); if (p && p[0] < p[2].half + 4) return true;
+  if (z < -5850 && z > -6650 && lx > -5550 && lx < -4350 && dalE(lx, z) < 1.08) return true;
+  if (lx > NSH.x0 - 20 && lx < NSH.x1 + 10 && Math.abs(z - NSH.lz) < NSH.hw + 10) return true;
+  if (z < -5450 && z > -6500){ const m = segNear(JHELG, lx, z); if (m && m[0] < 38) return true; }
+  for (const [P, r0] of KHILLS) if (Math.hypot(lx - P.lx, z - P.lz) < r0 + 25) return true;
+  return false; };
+// ---------- colours ----------
+const KC = {}; for (const [k, v] of Object.entries({ paddy: 0x86a845, paddy2: 0x9db552, mustard: 0xd8bf3a, saffron: 0x8f6fb8, meadow: 0x7fa148, chinar: 0xb5652e, sand: 0xc7b08a, tan: 0xb39a74, ochre: 0xa57d52, violet: 0x8a7e86, rust: 0x98674b, lake: 0x2aa6c2, indus: 0x6f9fb0 })) KC[k] = new THREE.Color(v);
+const _kc = new THREE.Color();
+function korTint(lx, lz, h, ny, c){
+  if (lz > -3300 || lx > -700) return; const w = korW(lx, lz); if (w <= 0) return;
+  const n1 = noise2(lx/180, lz/180), n2 = noise2(lx/45 + 3, lz/45 - 2), slope = 1 - ny;
+  _kc.copy(c);
+  const e = Math.hypot((lx - KSV.lx)/KSV.rx, (lz - KSV.lz)/KSV.rz);
+  if (e < 1.2 && h < 16){ const r = hash2(Math.floor(lx/60), Math.floor(lz/45)); _kc.copy(r < 0.45 ? KC.paddy : r < 0.7 ? KC.paddy2 : r < 0.82 ? KC.mustard : r < 0.88 && lx > -5000 && lz > -5900 ? KC.saffron : TC.grass2).lerp(KC.chinar, 0.25*smoothstep(0.3, 0.7, n2)); }
+  else if (lz < -4200 && h > 40){ _kc.copy(TC.forest).lerp(TC.forest2, 0.5 + 0.5*n1); _kc.lerp(KC.meadow, smoothstep(170, 260, h)*(0.6 + 0.4*n2)); _kc.lerp(n2 > 0 ? TC.rock2 : TC.rock, clamp(smoothstep(0.32, 0.55, slope) + 0.7*smoothstep(330, 420, h), 0, 1)); _kc.lerp(TC.snow, smoothstep(360 + 40*n1, 400 + 40*n1, h)*(1 - smoothstep(0.55, 0.8, slope))); }
+  const wl = ldkMask(lx, lz);
+  if (wl > 0){ const band = Math.sin(h/9 + n1*3), L = _hc.copy(KC.tan).lerp(band > 0.3 ? KC.ochre : band < -0.5 ? KC.violet : KC.tan, 0.6).lerp(KC.rust, 0.35*smoothstep(0.2, 0.7, n2));
+    if (h < 440) L.lerp(KC.sand, 0.7*(1 - smoothstep(434, 440, h))); L.lerp(TC.snow, smoothstep(760 + 60*n1, 820 + 60*n1, h)*(1 - smoothstep(0.55, 0.8, slope)));
+    _kc.lerp(L, wl); }
+  if (lz < -7520 && lz > -7920 && lx > -2250 && lx < -1050 && pngE(lx, lz) < 1) _kc.copy(KC.lake);
+  if (lz < -7250 && lz > -7450 && lx > -3300){ const m = segNear(INDG, lx, lz); if (m && m[0] < 10) _kc.copy(KC.indus); }
+  c.lerp(_kc, w);
+}
+function korRegionName(x, z){
+  const lx = x - AG.x; if (z > -3300 || lx > -700 || korW(lx, z) < 0.5) return null;
+  const near = (P, r) => Math.hypot(lx - P.lx, z - P.lz) < r;
+  if (z < -7150 && lx > -4700){
+    if (near(LPAL, 60)) return 'Leh Palace'; if (near(SHS, 55)) return 'Shanti Stupa'; if (near(THK, 120)) return 'Thiksey Monastery';
+    if (near(LEH, 170)) return 'Leh'; if (pngE(lx, z) < 1.15) return 'Pangong Tso'; if (near(KHD, 120)) return 'Khardung La'; if (near(ZJL, 160)) return 'Zoji La';
+    const m = segNear(INDG, lx, z); if (m && m[0] < 14) return 'Indus'; return 'Ladakh';
+  }
+  if (Math.abs(lx - JTS.lx) < 150 && Math.abs(z - JTS.lz - 12) < 45) return 'Jammu Tawi station';
+  if (Math.hypot(lx - JMU.lx, z - JMU.z) < 50) return 'Raghunath Mandir'; if (Math.hypot(lx - JMU.lx, z - JMU.z) < JMU.r + 40) return 'Jammu';
+  if (near(BAHU, 90)) return 'Bahu Fort'; if (near(KTR, 150)) return 'Katra'; if (near(VSD, 90)) return 'Mata Vaishno Devi Bhawan';
+  const tp = segNear(KPATHG, lx, z); if (tp && tp[0] < 6) return { vsd: 'Vaishno Devi trek', shk: 'Shankaracharya steps' }[tp[2].name] || null;
+  if (KORV.tunnel && KORV.tunnel.some(([a, b]) => Math.abs(lx - COL.lx) < 12 && z < Math.max(a, b) && z > Math.min(a, b))) return 'Jawahar Tunnel';
+  if (Math.abs(z - COL.lz) < 300 && Math.abs(lx - COL.lx) < 500) return 'Banihal pass';
+  if (near(SNM, 200)) return 'Sonamarg'; if (near(ZJL, 200)) return 'Zoji La';
+  if (near(GLM, 200)) return 'Gulmarg'; if (Math.hypot(lx + 7480, z + 5020) < 90) return 'Kongdori';
+  if (lx > NSH.x0 - 10 && lx < NSH.x1 + 10 && Math.abs(z - NSH.lz) < NSH.hw + 10) return 'Nishat Bagh';
+  if (z < -5850 && z > -6650 && lx > -5550 && lx < -4350){ const de = dalE(lx, z); if (near(CHC, 30)) return 'Char Chinar'; if (de < 1) return 'Dal Lake'; if (de < 1.32) return 'Boulevard Road, Dal Lake'; }
+  if (near(HZB, 80)) return 'Hazratbal'; if (near(SHK, 150)) return 'Shankaracharya Mandir'; if (near(HPB, 130)) return 'Hari Parbat';
+  { const m = segNear(JHELG, lx, z); if (m && m[0] < 30) return Math.abs(lx - KROAD.bridge.x) < 8 ? 'Jhelum bridge' : 'Jhelum'; }
+  if (Math.hypot(x - SXR.clock[0], z - SXR.clock[1]) < 40) return 'Lal Chowk'; if (Math.hypot(lx - SXR.lx, z - SXR.z) < SXR.r + 40) return 'Srinagar';
+  if (Math.hypot((lx - KSV.lx)/KSV.rx, (z - KSV.lz)/KSV.rz) < 1.1) return 'Kashmir valley';
+  if (z > -4250) return 'Jammu hills'; if (z > -5600) return 'Pir Panjal'; return 'Kashmir Himalaya';
+}
+// ---------- materials and small builders ----------
+const KM = {};
+function initKorMats(){
+  if (KM.wood) return; initHimMats();
+  KM.wood = std({ color: 0x6a4426, roughness: 0.8, map: detailTex }); KM.hull = std({ color: 0x3b2516, roughness: 0.75 });
+  KM.carved = std({ roughness: 0.8, map: canvasTex(128, 64, (g, W, Hh) => { g.fillStyle = '#7a4e2c'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#4a2c16'; g.lineWidth = 2; for (let x = 0; x < W; x += 16){ g.strokeRect(x + 2, 6, 12, 22); g.beginPath(); g.moveTo(x + 2, 6); g.lineTo(x + 14, 28); g.moveTo(x + 14, 6); g.lineTo(x + 2, 28); g.stroke(); } g.fillStyle = '#2b2e36'; for (let x = 8; x < W; x += 32) g.fillRect(x, 36, 16, 20); g.fillStyle = '#c9a56b'; g.fillRect(0, 60, W, 4); }, true) });
+  KM.ladakhi = std({ roughness: 0.92, map: canvasTex(64, 64, (g, W, Hh) => { g.fillStyle = '#f1ece0'; g.fillRect(0, 0, W, Hh); for (let i = 0; i < 300; i++){ g.fillStyle = `rgba(120,100,80,${Math.random()*0.08})`; g.fillRect(Math.random()*W, Math.random()*Hh, 2, 2); } for (const [cx, cy] of [[16, 18], [46, 18], [16, 48], [46, 48]]){ g.fillStyle = '#1d1a18'; g.beginPath(); g.moveTo(cx - 9, cy - 8); g.lineTo(cx + 9, cy - 8); g.lineTo(cx + 7, cy + 9); g.lineTo(cx - 7, cy + 9); g.closePath(); g.fill(); g.fillStyle = '#7a2a1e'; g.fillRect(cx - 7, cy - 11, 14, 3); g.fillStyle = '#3d5a6c'; g.fillRect(cx - 4, cy - 5, 8, 11); } }, true) });
+  KM.arches = std({ roughness: 0.6, map: canvasTex(128, 64, (g, W, Hh) => { g.fillStyle = '#f6f4ee'; g.fillRect(0, 0, W, Hh); for (let x = 16; x < W; x += 32){ g.fillStyle = '#5b6b7a'; g.beginPath(); g.moveTo(x - 9, 56); g.lineTo(x - 9, 26); g.quadraticCurveTo(x - 9, 12, x, 8); g.quadraticCurveTo(x + 9, 12, x + 9, 26); g.lineTo(x + 9, 56); g.closePath(); g.fill(); } g.fillStyle = '#d9d4c8'; g.fillRect(0, 58, W, 6); }, true) });
+  KM.mud = std({ color: 0xcdb38c, roughness: 0.95, map: KM.ladakhi.map }); KM.maroon = std({ color: 0x7a1f2b, roughness: 0.8 }); KM.ochreStone = std({ color: 0xd2b48a, roughness: 0.9, map: HM.stone.map });
+  KM.leaf = std({ roughness: 0.85, flatShading: true }); KM.trunk = std({ color: 0x5b4636, roughness: 0.95 });
+  KM.flag = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide });
+  KM.pangong = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.96, envMapIntensity: 0.55 });
+  KM.glow = new THREE.MeshBasicMaterial({ color: 0xfff1c4, toneMapped: false });
+}
+const KORV = { ready: false, shikaras: [], cars: [], houseboats: [], chortens: [], blueIdx: 5, flee: null, convoy: null, tunnel: null, nishatBlocks: [], fl: [] };
+function kBoard(x, y, z, ry, hi, en, w = 8, hh = 2){ const b = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), std({ map: boardTex(hi, en) })); b.position.set(x, y, z); b.rotation.y = ry; scene.add(b); return b; }
+// prayer flags: strings of small coloured cloths, gathered into one mesh at the end
+function flagLine(a, b, n = 18, cols = [0x2f5fb0, 0xf4f4f0, 0xc0392b, 0x2e7d32, 0xf2c32e]){ for (let i = 1; i < n; i++){ const t = i/n, sag = Math.sin(t*Math.PI)*Math.min(4, 0.06*Math.hypot(b[0] - a[0], b[2] - a[2])); KORV.fl.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag, lerp(a[2], b[2], t), Math.atan2(b[0] - a[0], b[2] - a[2]) + Math.PI/2, cols[i % cols.length]]); } }
+function flushFlags(){ const L = KORV.fl; if (!L.length) return; const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.55, 0.7).translate(0, -0.35, 0), KM.flag, L.length); L.forEach(([x, y, z, ry, c], i) => { _q.setFromAxisAngle(_p.set(0, 1, 0), ry); _m4.compose(_p.set(x, y, z), _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m4); im.setColorAt(i, _c.setHex(c)); }); scene.add(im); KORV.fl = []; }
+// chinar trees in their autumn colours, and the poplars of the valleys
+const CHINAR_C = [0xc8461f, 0xdc6a24, 0xb8342a, 0xe39a35, 0xd4572a];
+function chinars(list){
+  if (!list.length) return; const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.75, 1, 7).translate(0, 0.5, 0), KM.trunk, list.length), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), KM.leaf, list.length*4), rr = rng(list.length*31 + 7);
+  list.forEach(([x, z, s = 1], i) => { const y = groundAt(x, z); _m4.compose(_p.set(x, y, z), _q.identity(), _s.set(s, 7*s, s)); tr.setMatrixAt(i, _m4);
+    for (let k = 0; k < 4; k++){ const a = k*1.7 + rr()*0.6, r = k ? 3.2*s : 0; _m4.compose(_p.set(x + Math.cos(a)*r, y + (k ? 8.5 : 11)*s, z + Math.sin(a)*r), _q.identity(), _s.set((k ? 4 : 5.2)*s, (k ? 3.2 : 4)*s, (k ? 4 : 5.2)*s)); lf.setMatrixAt(i*4 + k, _m4); lf.setColorAt(i*4 + k, _c.setHex(pick(CHINAR_C, rr))); } });
+  tr.castShadow = lf.castShadow = true; lf.receiveShadow = true; scene.add(tr, lf);
+}
+function poplars(list, gold){
+  if (!list.length) return; const im = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), KM.leaf, list.length), rr = rng(list.length*13 + 3);
+  list.forEach(([x, z, s = 1], i) => { _m4.compose(_p.set(x, groundAt(x, z) + 1.2*s, z), _q.identity(), _s.set(1.5*s, 13*s, 1.5*s)); im.setMatrixAt(i, _m4); im.setColorAt(i, _c.setHex(gold ? pick([0xe0b63a, 0xd9a52c, 0xc9b24a], rr) : pick([0x6f8f3a, 0x7d9a40], rr))); });
+  im.castShadow = true; scene.add(im);
+}
+function chorten(g, x, y, z, s = 1, band){
+  agMesh(g, new THREE.BoxGeometry(3*s, 1.2*s, 3*s), HM.white, x, y + 0.6*s, z); agMesh(g, new THREE.BoxGeometry(2.4*s, 0.8*s, 2.4*s), HM.white, x, y + 1.6*s, z);
+  agMesh(g, new THREE.CylinderGeometry(1.1*s, 1.25*s, 0.6*s, 16), HM.white, x, y + 2.3*s, z, 0, false); agMesh(g, new THREE.SphereGeometry(1.15*s, 16, 10, 0, Math.PI*2, 0, Math.PI/2), HM.white, x, y + 2.6*s, z);
+  if (band) agMesh(g, new THREE.CylinderGeometry(1.27*s, 1.27*s, 0.3*s, 16), band, x, y + 2.35*s, z, 0, false);
+  agMesh(g, new THREE.BoxGeometry(0.8*s, 0.6*s, 0.8*s), HM.white, x, y + 3.9*s, z, 0, false); agMesh(g, new THREE.ConeGeometry(0.35*s, 2*s, 10), HM.gold, x, y + 5.2*s, z, 0, false);
+  addBox(x - 1.5*s, z - 1.5*s, x + 1.5*s, z + 1.5*s, y + 3*s, 'chorten');
+}
+// a flat-roofed Ladakhi house: whitewashed walls, black window frames and a dark parapet
+function ldkHouse(B, R, x, z, w, d, storeys, ry = 0){ const y0 = gMin(x, z, w + 2, d + 2) - 1, hh = Math.max(...[[0, 0], [w/2, d/2], [-w/2, -d/2], [w/2, -d/2], [-w/2, d/2]].map(([a, b]) => H(x + a, z + b))) - y0 + storeys*3.2;
+  B.push([x, y0, z, w, hh, d, pick([0xffffff, 0xf3ead8, 0xe8d8b8, 0xd9c29c], Math.random), ry]); R.push([x, y0 + hh, z, w + 0.3, 0.6, d + 0.3, 0x6a5038, ry]); addBox(x - w/2, z - d/2, x + w/2, z + d/2, y0 + hh + 0.6, 'ldk'); }
+// ---------- Jammu: the station, Raghunath Mandir and Bahu Fort ----------
+function buildJammu(){
+  initKorMats(); const S = JTS, Y = S.h, g = new THREE.Group();
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(260, 0.25, 11), std({ color: 0xb9b2a4, roughness: 0.85, map: detailTex })); plat.position.set(S.x, Y + 0.125, S.z + 18); plat.receiveShadow = true; scene.add(plat);
+  addBox(S.x - 130, S.z + 12.5, S.x + 130, S.z + 23.5, Y + 0.25, 'stn');
+  const tracks = []; for (let x = S.x - 300; x <= S.x + 600; x += 10) tracks.push(V3(x, H(x, S.z + 29), S.z + 29)); ribbon(tracks, 2.2, std({ map: PATH.tex.rail, roughness: 0.95 }), 0.12, 4);
+  if (RL.models.rail_station){ const b = RL.models.rail_station.clone(true); b.position.set(S.x, Y, S.z + 6); scene.add(b); addBox(S.x - 20, S.z - 4, S.x + 20, S.z + 11, Y + 9, 'stn'); }
+  if (RL.models.rail_canopy) for (let k = -2; k <= 2; k++){ const c = RL.models.rail_canopy.clone(true); c.position.set(S.x + k*20, Y + 0.25, S.z + 18); scene.add(c); }
+  kBoard(S.x - 30, Y + 3.5, S.z + 23.6, Math.PI, 'जम्मू तवी', 'JAMMU TAWI', 10, 2.5);
+  // Raghunath Mandir: a walled court with five gilded spires
+  const X = JMU.x, Z = JMU.z;
+  for (const [dx, dz, w, d] of [[0, -34, 70, 2], [0, 34, 70, 2], [-34, 0, 2, 70], [34, 0, 2, 70]]){ if (dz === 34){ for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(28, 5, 2), HM.cream, X + s*21, Y + 2.5, Z + dz); addBox(X + s*21 - 14, Z + dz - 1, X + s*21 + 14, Z + dz + 1, Y + 5, 'rag'); } continue; } agMesh(g, new THREE.BoxGeometry(w, 5, d), HM.cream, X + dx, Y + 2.5, Z + dz); addBox(X + dx - w/2, Z + dz - d/2, X + dx + w/2, Z + dz + d/2, Y + 5, 'rag'); }
+  agMesh(g, new THREE.BoxGeometry(14, 9, 4), HM.red, X, Y + 4.5, Z + 35); kBoard(X, Y + 7, Z + 37.1, 0, 'श्री रघुनाथ मंदिर', 'SHRI RAGHUNATH MANDIR', 9, 2.2);
+  for (const [dx, dz, R, Hh] of [[0, -6, 6, 26], [-20, -18, 3.4, 15], [20, -18, 3.4, 15], [-20, 12, 3, 13], [20, 12, 3, 13]]){ agMesh(g, new THREE.BoxGeometry(R*2.6, 4, R*2.6), HM.cream, X + dx, Y + 2, Z + dz); addBox(X + dx - R*1.3, Z + dz - R*1.3, X + dx + R*1.3, Z + dz + R*1.3, Y + 4, 'rag'); shikhara(g, X + dx, Y + 4, Z + dz, R, Hh, AGM.gold); }
+  // Bahu Fort on its hill above the city
+  const bx = BAHU.x, bz = BAHU.z, by = BAHU.h;
+  for (const [dx, dz, w, d] of [[0, -32, 80, 3], [0, 32, 80, 3], [-40, 0, 3, 64], [40, 0, 3, 64]]){ agMesh(g, new THREE.BoxGeometry(w, 8, d), KM.ochreStone, bx + dx, by + 3, bz + dz); addBox(bx + dx - w/2, bz + dz - d/2, bx + dx + w/2, bz + dz + d/2, by + 7, 'bahu'); }
+  for (const [dx, dz] of [[-40, -32], [40, -32], [-40, 32], [40, 32]]){ agMesh(g, new THREE.CylinderGeometry(5, 5.6, 11, 12), KM.ochreStone, bx + dx, by + 4.5, bz + dz); addBox(bx + dx - 5, bz + dz - 5, bx + dx + 5, bz + dz + 5, by + 10, 'bahu'); }
+  agMesh(g, new THREE.BoxGeometry(10, 4, 10), HM.white, bx, by + 2, bz); shikhara(g, bx, by + 4, bz, 3, 11, HM.orange);
+  scene.add(g); mergeStatic(g);
+}
+// ---------- Katra and the Vaishno Devi Bhawan ----------
+function buildVaishno(){
+  initKorMats(); const g = new THREE.Group(), B = [], R = [], rr = rng(4242);
+  for (let i = 0; i < 46; i++){ const a = rr()*Math.PI*2, d = 30 + rr()*75, x = KTR.x + Math.cos(a)*d, z = KTR.z + Math.sin(a)*d; if (roadDist(x - AG.x, z)[0] < 12 || (segNear(KPATHG, x - AG.x, z) || [99])[0] < 8) continue; hillHouse(B, R, x, z, 8 + rr()*5, 7 + rr()*4, 2 + Math.floor(rr()*3), rr, rr()*0.4 - 0.2); }
+  // Darshani Deodi, the gate at the start of the trek
+  const P0 = korPathAt('vsd').pts[0], gx = AG.x + P0[0], gz = P0[1] + 4, gy = P0[2];
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(1.6, 8, 1.6), HM.cream, gx + s*4, gy + 4, gz); addBox(gx + s*4 - 0.8, gz - 0.8, gx + s*4 + 0.8, gz + 0.8, gy + 8, 'deodi'); }
+  agMesh(g, new THREE.BoxGeometry(10, 2.2, 2), HM.red, gx, gy + 8.6, gz); kBoard(gx, gy + 8.6, gz + 1.05, 0, 'दर्शनी ड्योढ़ी', 'DARSHANI DEODI · KATRA', 8, 1.8);
+  // the Bhawan: buildings stepped against the mountain, a great gate and the cave
+  const X = VSD.x, Z = VSD.z, Y = VSD.h;
+  for (const [dx, dz, w, d, st] of [[-38, -18, 26, 14, 3], [-6, -24, 30, 12, 4], [30, -18, 24, 14, 3], [52, 4, 14, 20, 2], [-56, 2, 14, 20, 2]]) hillHouse(B, R, X + dx, Z + dz, w, d, st, rr, 0, Y);
+  const rock = agMesh(g, new THREE.DodecahedronGeometry(18, 1), std({ color: 0x7c776f, roughness: 0.95, map: detailTex }), X + 6, Y + 8, Z - 46); rock.scale.set(1.6, 1.1, 0.7);
+  const cave = new THREE.Mesh(new THREE.CircleGeometry(3.2, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0d0a08 })); cave.position.set(X + 6, Y + 0.2, Z - 33.6); scene.add(cave);
+  agMesh(g, new THREE.BoxGeometry(12, 0.6, 6), AGM.gold, X + 6, Y + 3.8, Z - 33);
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(2, 10, 2), HM.white, X + s*7, Y + 5, Z + 30); addBox(X + s*7 - 1, Z + 29, X + s*7 + 1, Z + 31, Y + 10, 'vsd'); }
+  agMesh(g, new THREE.BoxGeometry(17, 3, 2.2), HM.red, X, Y + 11, Z + 30); kBoard(X, Y + 11, Z + 31.2, 0, 'जय माता दी', 'SHRI MATA VAISHNO DEVI', 10, 2.4);
+  for (let k = 0; k < 3; k++){ agMesh(g, new THREE.BoxGeometry(60, 0.3, 5), HM.green, X - 10, Y + 3.6, Z + 6 + k*7, 0, false); for (const xx of [-38, -10, 18]) agMesh(g, new THREE.BoxGeometry(0.2, 3.6, 0.2), HM.steel, X + xx, Y + 1.8, Z + 6 + k*7, 0, false); }
+  flagLine([X - 30, Y + 12, Z - 10], [X + 30, Y + 12, Z - 10], 30, [0xc0392b, 0xf2c32e]); flagLine([X - 7, Y + 10, Z + 30], [X - 30, Y + 7, Z - 4], 20, [0xc0392b, 0xf2c32e]);
+  scene.add(g); mergeStatic(g); hBoxes(B, HM.facade); prismRoofs(R);
+}
+// ---------- the Banihal road and the Jawahar Tunnel ----------
+function buildPass(){
+  initKorMats(); const R = KROAD.banihal, P = R.pts, ys = R.hs, inT = [];
+  AROADS.off = true; for (let i = 0; i < P.length; i++){ const [x, z] = P[i]; inT.push(Math.abs(z - COL.lz) < 420 && Math.abs(x - COL.lx) < 30 && agraH(AG.x + x, z) > ys[i] + 7); } AROADS.off = false;
+  let i0 = 0, best = 1e9; P.forEach(([x, z], i) => { const d = Math.hypot(x - COL.lx, z - COL.lz); if (d < best){ best = d; i0 = i; } }); if (!inT[i0]) return; let a = i0, b = i0; while (a > 0 && inT[a - 1]) a--; while (b < P.length - 1 && inT[b + 1]) b++; a = Math.max(0, a - 1); b = Math.min(P.length - 1, b + 1);
+  KORV.tunnel = [[P[a][1], P[b][1]]]; KORV.tunS = [AG.x + P[a][0], P[a][1]]; KORV.tunN = [AG.x + P[b][0], P[b][1]];
+  const g = new THREE.Group(), vmat = Object.assign(BM.concrete.clone(), { side: THREE.DoubleSide }), vault = new THREE.CylinderGeometry(6.4, 6.4, 1, 18, 1, true, Math.PI/2, Math.PI);
+  for (let i = a; i < b; i++){ const p = V3(AG.x + P[i][0], ys[i], P[i][1]), q = V3(AG.x + P[i + 1][0], ys[i + 1], P[i + 1][1]), L = p.distanceTo(q); const m = new THREE.Mesh(vault, vmat); m.scale.set(1, L + 0.2, 1); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI/2 - Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z)), Math.atan2(q.x - p.x, q.z - p.z), 0); m.position.set((p.x + q.x)/2, (p.y + q.y)/2, (p.z + q.z)/2); m.castShadow = true; m.receiveShadow = true; g.add(m);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 3), KM.glow); lamp.position.set((p.x + q.x)/2, (p.y + q.y)/2 + 6.2, (p.z + q.z)/2); lamp.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); g.add(lamp); }
+  for (const [i, j, face] of [[a, a + 1, 0], [b, b - 1, Math.PI]]){ const p = V3(AG.x + P[i][0], ys[i], P[i][1]), q = V3(AG.x + P[j][0], ys[j], P[j][1]), yaw = Math.atan2(p.x - q.x, p.z - q.z);
+    const fr = new THREE.Group(); fr.position.copy(p); fr.rotation.y = yaw; g.add(fr);
+    for (const s of [-1, 1]){ const pil = new THREE.Mesh(new THREE.BoxGeometry(3, 12, 2), BM.concrete); pil.position.set(s*7.8, 6, 0); fr.add(pil); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(18.6, 4.5, 2), BM.concrete); top.position.set(0, 9.6, 0); fr.add(top);
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.2), std({ map: boardTex('जवाहर सुरंग', 'JAWAHAR TUNNEL') })); bd.position.set(0, 9.8, 1.02); fr.add(bd);
+    for (const s of [-1, 1]) addBox(p.x + s*9 - 1.5, p.z - 1.5, p.x + s*9 + 1.5, p.z + 1.5, p.y + 12, 'tun'); }
+  // the mountain over the tunnel: a rock lid across the road's cutting, level with the ground it replaced
+  { const lid = std({ color: 0x6f6a5e, roughness: 0.95, map: detailTex }); AROADS.off = true; HPATHS.off = true;
+    for (let i = a; i < b; i++){ const p = V3(AG.x + P[i][0], ys[i], P[i][1]), q = V3(AG.x + P[i + 1][0], ys[i + 1], P[i + 1][1]), top = Math.min(agraH((p.x + q.x)/2, (p.z + q.z)/2), agraH(p.x, p.z), agraH(q.x, q.z)) - 0.4, bot = Math.max(p.y, q.y) + 6.6; if (top < bot + 1) continue;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(76, top - bot, p.distanceTo(q) + 0.4), lid); m.position.set((p.x + q.x)/2, (top + bot)/2, (p.z + q.z)/2); m.rotation.y = Math.atan2(q.x - p.x, q.z - p.z); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    AROADS.off = false; HPATHS.off = false; }
+  scene.add(g);
+  kBoard(AG.x + COL.lx + 9, COL.h - 20, -4600, -Math.PI/2, 'बनिहाल', 'BANIHAL · SRINAGAR 120', 6, 1.6);
+}
+// ---------- Srinagar: the Jhelum, its bridges and old houses, Lal Chowk, Hari Parbat and Shankaracharya ----------
+function buildSrinagar(){
+  initKorMats(); const g = new THREE.Group(), B = [], R = [], rr = rng(7171);
+  // the road bridge over the Jhelum
+  { const Bd = KROAD.bridge, x = AG.x + Bd.x, z0 = Bd.z1, z1 = Bd.z0, L = z1 - z0, zc = (z0 + z1)/2, Y = Bd.y;
+    agMesh(g, new THREE.BoxGeometry(12, 1.2, L), BM.concrete, x, Y - 0.6, zc); addBox(x - 6, z0, x + 6, z1, Y, 'jbr');
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(8, L), std({ map: PATH.tex.road, roughness: 0.85 })); road.rotation.x = -Math.PI/2; road.position.set(x, Y + 0.03, zc); road.receiveShadow = true; g.add(road);
+    for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(0.4, 1.1, L), BM.concrete, x + s*5.8, Y + 0.55, zc, 0, false); addBox(s > 0 ? x + 5.6 : x - 6, z0, s > 0 ? x + 6 : x - 5.6, z1, Y + 1.3, 'jbr'); }
+    for (let z = z0 + 18; z < z1 - 10; z += 28) agMesh(g, new THREE.BoxGeometry(9, Y + 4, 3), BM.stone, x, (Y - 1.2 - 4)/2, z); }
+  // Zaina Kadal: an old wooden footbridge on stone-and-timber piers
+  { const lx = -5800, jz = jheZ(lx), x = AG.x + lx, z0 = jz - 44, z1 = jz + 44, Y = 8.6, L = z1 - z0;
+    agMesh(g, new THREE.BoxGeometry(5, 0.5, L), KM.wood, x, Y - 0.25, (z0 + z1)/2); addBox(x - 2.5, z0, x + 2.5, z1, Y, 'kadal');
+    for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(0.2, 1, L), KM.wood, x + s*2.4, Y + 0.5, (z0 + z1)/2, 0, false); addBox(x + s*2.4 - 0.15, z0, x + s*2.4 + 0.15, z1, Y + 1.2, 'kadal'); }
+    for (let z = z0 + 14; z < z1 - 8; z += 20){ agMesh(g, new THREE.BoxGeometry(6, Y + 4, 4), KM.wood, x, (Y - 0.5 - 4)/2, z); } }
+  // old houses along the north bank: brick below, timber and carved balconies above, tin roofs
+  for (let lx = -6500; lx < -5640; lx += 13 + rr()*6){ if (Math.abs(lx - KROAD.bridge.x) < 30 || Math.abs(lx + 5800) < 14) continue; const jz = jheZ(lx), z = jz - 52 - rr()*6, x = AG.x + lx; if (Math.hypot(lx - SXR.lx, z - SXR.z) < SXR.r - 10 || roadDist(lx, z)[0] < 10) continue;
+    const w = 9 + rr()*4, d = 9 + rr()*3; hillHouse(B, R, x, z, w, d, 2 + Math.floor(rr()*2), rr, 0); B[B.length - 1][6] = pick([0xb56a4a, 0xa0583c, 0x8a5a3a, 0xc9a27a], rr); R[R.length - 1][6] = pick([0x2f6b45, 0x9b2f25, 0xb8bcc2, 0x2f5f9a], rr);
+    agMesh(g, new THREE.BoxGeometry(w*0.6, 1.4, 1.4), KM.carved, x, B[B.length - 1][1] + B[B.length - 1][4] - 2.6, z + d/2 + 0.6, 0, false); }
+  // Lal Chowk's clock tower
+  { const [x, z] = SXR.clock, y = SXR.h; agMesh(g, new THREE.BoxGeometry(6, 2, 6), BM.stone, x, y + 1, z); agMesh(g, new THREE.BoxGeometry(4, 15, 4), HM.red, x, y + 9.5, z); addBox(x - 3, z - 3, x + 3, z + 3, y + 17, 'lalc');
+    const face = std({ map: canvasTex(64, 64, (c, W) => { c.fillStyle = '#f4efe2'; c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 3; c.stroke(); c.beginPath(); c.moveTo(32, 32); c.lineTo(32, 10); c.moveTo(32, 32); c.lineTo(46, 36); c.stroke(); }) });
+    for (let k = 0; k < 4; k++){ const f = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), face), a = k*Math.PI/2; f.position.set(x + Math.sin(a)*2.02, y + 15, z + Math.cos(a)*2.02); f.rotation.y = a; g.add(f); }
+    agMesh(g, new THREE.ConeGeometry(3.2, 4, 4), HM.slate, x, y + 19, z, Math.PI/4); }
+  // Hari Parbat: Mughal walls round the hilltop
+  { const X = HPB.x, Z = HPB.z, Y = HPB.h, n = 14; for (let k = 0; k < n; k++){ const a0 = k/n*Math.PI*2, a1 = (k + 1)/n*Math.PI*2, r = 38; const x0 = X + Math.cos(a0)*r, z0 = Z + Math.sin(a0)*r, x1 = X + Math.cos(a1)*r, z1 = Z + Math.sin(a1)*r, L = Math.hypot(x1 - x0, z1 - z0);
+      agMesh(g, new THREE.BoxGeometry(L + 0.6, 7, 2.4), KM.ochreStone, (x0 + x1)/2, Y + 2.5, (z0 + z1)/2, Math.atan2(x1 - x0, z1 - z0) + Math.PI/2); if (k % 2 === 0) agMesh(g, new THREE.CylinderGeometry(3.4, 3.8, 9, 12), KM.ochreStone, x0, Y + 3.5, z0); }
+    agMesh(g, new THREE.BoxGeometry(14, 6, 10), KM.ochreStone, X, Y + 3, Z); }
+  // Shankaracharya Mandir: an octagonal stone temple on its hill
+  { const X = SHK.x, Z = SHK.z, Y = SHK.h; agMesh(g, new THREE.CylinderGeometry(11, 12, 3, 8), BM.stone, X, Y + 1.5, Z); addBox(X - 10, Z - 10, X + 10, Z + 10, Y + 3, 'shk');
+    agMesh(g, new THREE.CylinderGeometry(5, 6, 9, 8), HM.stoneDark, X, Y + 7.5, Z); agMesh(g, new THREE.ConeGeometry(6.6, 10, 8), HM.stoneDark, X, Y + 17, Z); agMesh(g, new THREE.SphereGeometry(0.6, 8, 6), AGM.gold, X, Y + 22.4, Z, 0, false);
+    flagLine([X - 10, Y + 6, Z + 10], [X + 10, Y + 6, Z + 10], 12, [0xf28c28, 0xf2c32e]); }
+  // chinars along the riverside and in the city's gardens
+  const ch = []; for (let lx = -6450; lx < -5700; lx += 40 + rr()*20){ const z = jheZ(lx) - 40; if (Math.abs(lx - KROAD.bridge.x) > 20 && Math.abs(lx + 5800) > 12) ch.push([AG.x + lx, z, 0.8 + rr()*0.4]); } chinars(ch);
+  scene.add(g); mergeStatic(g); hBoxes(B, HM.facade); prismRoofs(R);
+}
+// ---------- Dal Lake: the houseboats, the shikara ghat, Char Chinar, floating gardens and Hazratbal ----------
+const HB_NAMES = ['Shahenshah', 'Gulistan', 'New Golden Flower', 'Young Beauty', 'Paradise', 'Neel Kamal', 'Kashmir Rose', 'Heaven Ark', 'Lake Palace', 'Chinar View', 'Mughal Queen', 'Sunrise'];
+function hbNameTex(name, lotus){ return canvasTex(256, 64, (c, W, Hh) => { c.fillStyle = '#3a2414'; c.fillRect(0, 0, W, Hh); c.strokeStyle = '#d4a63a'; c.lineWidth = 4; c.strokeRect(3, 3, W - 6, Hh - 6); c.fillStyle = '#f2d27a'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H.B. ' + name.toUpperCase(), W/2 + (lotus ? 16 : 0), Hh/2 + 1);
+  if (lotus){ for (let k = 0; k < 7; k++){ c.save(); c.translate(30, 40); c.rotate(-1.3 + k*0.43); c.fillStyle = k % 2 ? '#3f74e0' : '#2a55c0'; c.beginPath(); c.ellipse(0, -12, 5, 13, 0, 0, 7); c.fill(); c.restore(); } } }); }
+function buildDal(){
+  initKorMats(); const g = new THREE.Group(), rr = rng(9191);
+  // the houseboats moored along the west shore, bows to the lake
+  let idx = 0; for (let z = -6000; z >= -6470; z -= 40){ if (Math.abs(z + 6200) < 26) continue; const name = HB_NAMES[idx % HB_NAMES.length], blue = name === 'Neel Kamal'; idx++;
+    const x = AG.x + dalShoreX(z, -1) + 22, hb = new THREE.Group(); hb.position.set(x, 0, z); g.add(hb);
+    const put = (geo, mat, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; m.receiveShadow = true; hb.add(m); return m; };
+    put(new THREE.BoxGeometry(5, 1.8, 26), KM.hull, 0, 0.3, 0); put(new THREE.BoxGeometry(4.4, 2.8, 20), KM.carved, 0, 2.6, -1.5); put(new THREE.BoxGeometry(5.2, 0.3, 22), KM.wood, 0, 4.15, -1.2);
+    put(new THREE.BoxGeometry(5, 0.2, 5), KM.wood, 0, 1.3, 10.2); for (const [px, pz] of [[-2.3, 12.4], [2.3, 12.4], [-2.3, 8.6], [2.3, 8.6]]) put(new THREE.BoxGeometry(0.2, 2.8, 0.2), KM.wood, px, 2.7, pz);
+    put(new THREE.BoxGeometry(5, 0.6, 0.2), KM.carved, 0, 3.8, 12.5); put(new THREE.BoxGeometry(5.2, 0.3, 5.6), KM.wood, 0, 4.15, 10.4);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), std({ map: hbNameTex(name, blue) })); board.position.set(0, 5.1, 12.9); hb.add(board);
+    for (const s of [-1, 1]){ const b2 = board.clone(); b2.scale.set(1.6, 1.6, 1); b2.position.set(s*2.62, 2.6, -2); b2.rotation.y = s*Math.PI/2; hb.add(b2); }
+    if (blue){ for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2, pt = put(new THREE.ConeGeometry(0.35, 1.4, 6), std({ color: k % 2 ? 0x2f5fd0 : 0x4a7af0, roughness: 0.5 }), Math.cos(a)*0.6, 5.3, 10.4 + Math.sin(a)*0.6); pt.rotation.set(Math.sin(a)*0.5, 0, -Math.cos(a)*0.5); } put(new THREE.SphereGeometry(0.35, 10, 8), AGM.gold, 0, 5.3, 10.4); }
+    hb.rotation.y = Math.PI/2 * 0 + Math.PI/2; // bow faces east, to the lake
+    const bx0 = x - 13, bx1 = x + 13; addBox(bx0, z - 2.5, bx1, z + 2.5, 1.4, 'hb');
+    KORV.houseboats.push({ x, z, name, blue, bow: [x + 11, z] }); }
+  // the shikara ghat on the Boulevard
+  { const z = -6200, xs = AG.x + dalShoreX(z, -1); for (let k = 0; k < 6; k++){ agMesh(g, new THREE.BoxGeometry(2, 0.35, 24), BM.stone, xs - 8 + k*2, 1.4 - k*0.32, z, 0, false); addBox(xs - 9 + k*2, z - 12, xs - 7 + k*2, z + 12, 1.55 - k*0.32, 'ghat'); }
+    agMesh(g, new THREE.BoxGeometry(14, 0.3, 3), KM.wood, xs + 9, 0.6, z - 6); addBox(xs + 2, z - 7.5, xs + 16, z - 4.5, 0.75, 'jetty');
+    KORV.ghat = [xs - 14, z]; KORV.boatSpawn = [xs + 22, z + 4]; kBoard(xs - 14, 3.6, z + 12.2, Math.PI/2, 'शिकारा घाट', 'SHIKARA GHAT · DAL GATE', 6, 1.5); }
+  // Char Chinar: four great chinars on a little island
+  chinars([[CHC.x - 6, CHC.z - 6, 1.1], [CHC.x + 6, CHC.z - 6, 1], [CHC.x - 6, CHC.z + 6, 1.05], [CHC.x + 6, CHC.z + 6, 1.15]]);
+  agMesh(g, new THREE.BoxGeometry(8, 0.3, 3), KM.wood, CHC.x + 15, 0.6, CHC.z, 0, false); addBox(CHC.x + 11, CHC.z - 1.5, CHC.x + 19, CHC.z + 1.5, 0.75, 'chc');
+  // floating gardens: green patches with rows of vegetables, out in the north of the lake
+  { const fg = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.3, 1), std({ color: 0x5f8f34, roughness: 0.95, map: detailTex }), 24); for (let k = 0; k < 24; k++){ const a = rr()*Math.PI*2, r = 0.45 + rr()*0.35, x = AG.x + DAL.lx + Math.cos(a)*DAL.rx*r*0.9, z = DAL.lz - Math.abs(Math.sin(a))*DAL.rz*r - 40; if (Math.hypot(x - CHC.x, z - CHC.z) < 60){ k--; continue; } _m4.compose(_p.set(x, 0.05, z), _q.setFromEuler(_e.set(0, rr()*3, 0)), _s.set(10 + rr()*16, 1, 6 + rr()*8)); fg.setMatrixAt(k, _m4); } fg.receiveShadow = true; scene.add(fg); }
+  // Hazratbal: white marble with a dome and a minaret
+  { const X = HZB.x, Z = HZB.z, Y = HZB.h; agMesh(g, new THREE.BoxGeometry(46, 12, 24), KM.arches, X, Y + 6, Z); addBox(X - 23, Z - 12, X + 23, Z + 12, Y + 12, 'hzb');
+    agMesh(g, new THREE.CylinderGeometry(8, 8, 3, 24), HM.white, X + 10, Y + 13.5, Z, 0, false); agMesh(g, new THREE.SphereGeometry(8, 28, 14, 0, Math.PI*2, 0, Math.PI/2), HM.white, X + 10, Y + 15, Z); agMesh(g, new THREE.ConeGeometry(0.5, 3.5, 8), AGM.gold, X + 10, Y + 24.5, Z, 0, false);
+    agMesh(g, new THREE.CylinderGeometry(1.3, 1.6, 34, 12), HM.white, X - 26, Y + 17, Z + 8); agMesh(g, new THREE.CylinderGeometry(2.4, 2.4, 0.6, 12), HM.white, X - 26, Y + 28, Z + 8, 0, false); agMesh(g, new THREE.SphereGeometry(1.6, 12, 8, 0, Math.PI*2, 0, Math.PI/2), HM.white, X - 26, Y + 34, Z + 8); addBox(X - 27.6, Z + 6.4, X - 24.4, Z + 9.6, Y + 34, 'hzb');
+    agMesh(g, new THREE.BoxGeometry(60, 0.3, 30), BM.stone, X, Y + 0.15, Z + 30, 0, false); }
+  // chinars along the Boulevard
+  const ch = []; for (let z = -5990; z >= -6500; z -= 34) if (Math.abs(z + 6200) > 20) ch.push([AG.x + dalShoreX(z, -1) - 40, z, 0.8 + rr()*0.4]); for (let x = -5300; x < -4600; x += 50) ch.push([AG.x + x, dalShoreZ(x, 1) + 40, 0.8 + rr()*0.4]); ch.push([HZB.x - 34, HZB.z + 26, 1.1], [HZB.x + 34, HZB.z + 26, 1.1]); chinars(ch);
+  scene.add(g); mergeStatic(g);
+}
+// ---------- Nishat Bagh: twelve terraces, a water channel with fountains, chinars and a pavilion at the top ----------
+function buildNishat(){
+  initKorMats(); const g = new THREE.Group(), rr = rng(1212), N = NSH, Z = N.lz, X = i => AG.x + N.x0 + i*N.step;
+  for (let i = 0; i < N.n; i++){ const x0 = AG.x + N.x0 + i*N.step, y = N.h0 + i*N.rise;
+    if (i){ agMesh(g, new THREE.BoxGeometry(1.2, N.rise + 0.8, N.hw*2), KM.ochreStone, x0, y - N.rise/2 - 0.1, Z, 0, false); }
+    agMesh(g, new THREE.BoxGeometry(N.step - 2, 0.12, 4), std({ color: 0x8a8274, roughness: 0.9 }), x0 + N.step/2, y + 0.06, Z, 0, false);   // the path beside the channel
+    for (const s of [-1, 1]) for (let k = 0; k < 2; k++){ agMesh(g, new THREE.BoxGeometry(N.step*0.36, 0.3, 14), std({ color: pick([0xc0392b, 0xf2c32e, 0x8e44ad, 0xe67e22, 0xf5f5f5], rr), roughness: 0.9 }), x0 + 6 + k*N.step*0.45, y + 0.15, Z + s*22, 0, false); }
+    // the channel and its chute (chadar) down to the next terrace, with a row of fountains
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(N.step, 0.1, 3), HM.stream); ch.position.set(x0 + N.step/2, y + 0.25, Z); g.add(ch);
+    if (i){ const chute = new THREE.Mesh(new THREE.PlaneGeometry(3, Math.hypot(N.rise, 1.4)), HM.falls); chute.position.set(x0 - 0.1, y - N.rise/2, Z); chute.rotation.set(0, -Math.PI/2, 0); chute.rotation.x = 0; g.add(chute); KORV.chutes = (KORV.chutes || []).concat([chute]); }
+    for (let k = 0; k < 4; k++){ const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.18, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xe8f4fa, transparent: true, opacity: 0.6, depthWrite: false })); f.position.set(x0 + 5 + k*6, y + 1.3, Z); g.add(f); }
+    if (i % 2 === 0) for (const s of [-1, 1]) KORV.nishatBlocks.push([x0 + 4 - 1.2, Z + s*36 - 1.2, x0 + 4 + 1.2, Z + s*36 + 1.2]); }
+  // the baradari pavilion at the top, where the water begins
+  const tx = AG.x + N.x1 - 14, ty = N.top; agMesh(g, new THREE.BoxGeometry(16, 0.6, 14), BM.stone, tx, ty + 0.3, Z); addBox(tx - 8, Z - 7, tx + 8, Z + 7, ty + 0.6, 'nsh');
+  for (const [dx, dz] of [[-7, -6], [7, -6], [-7, 6], [7, 6], [0, -6], [0, 6]]){ agMesh(g, new THREE.BoxGeometry(0.8, 5, 0.8), KM.wood, tx + dx, ty + 3.1, Z + dz, 0, false); addBox(tx + dx - 0.4, Z + dz - 0.4, tx + dx + 0.4, Z + dz + 0.4, ty + 5.6, 'nsh'); }
+  prismRoofs([[tx, ty + 5.6, Z, 15, 17, 3.4, 0x2f6b45, 0]]); KORV.nishatBlocks.push([tx - 8, Z - 7, tx + 8, Z + 7]);
+  const spring = agMesh(g, new THREE.CylinderGeometry(1.6, 1.8, 0.8, 16), BM.stone, tx - 12, ty + 0.4, Z, 0, false); KORV.nishatTop = [tx - 12, Z];
+  // the outer walls, chinars in rows down both sides, and the boat landing at the lake
+  for (const s of [-1, 1]) for (let i = 0; i < N.n; i++) agMesh(g, new THREE.BoxGeometry(N.step + 0.4, 3.4 + N.rise, 1.2), KM.ochreStone, X(i) + N.step/2, N.h0 + i*N.rise + 1.7 - N.rise/2, Z + s*(N.hw + 2), 0, false);
+  const trees = []; for (let i = 0; i < N.n; i += 1) for (const s of [-1, 1]) trees.push([AG.x + N.x0 + i*N.step + 4, Z + s*36, 0.9 + rr()*0.3]); chinars(trees);
+  for (const [x0, z0, x1, z1] of KORV.nishatBlocks.slice(0, -1)) {}
+  KORV.nishatBoat = [AG.x + dalShoreX(Z, 1) - 20, Z + 10];
+  kBoard(AG.x + N.x0 - 8, N.h0 + 3.4, Z + 8, -Math.PI/2, 'निशात बाग़', 'NISHAT BAGH · 1633', 7, 1.7);
+  scene.add(g); mergeStatic(g);
+}
+// ---------- Gulmarg, Sonamarg, the Zoji La and Khardung La ----------
+function buildHighPlaces(){
+  initKorMats(); const g = new THREE.Group(), B = [], R = [], rr = rng(3131);
+  // Gulmarg: huts round the meadow, St Mary's church and the gondola up to Kongdori
+  for (let i = 0; i < 26; i++){ const a = rr()*Math.PI*2, d = 70 + rr()*70, x = GLM.x + Math.cos(a)*d, z = GLM.z + Math.sin(a)*d; if (roadDist(x - AG.x, z)[0] < 12) continue; hillHouse(B, R, x, z, 8 + rr()*4, 7 + rr()*3, 1 + Math.floor(rr()*2), rr, a); R[R.length - 1][5] *= 1.8; }
+  church(g, GLM.x + 40, GLM.h, GLM.z + 60, HM.stone, HM.lancetGrey, 0x7a2f2f, 0.7, 1);
+  KORV.gondola = ropeway([GLM.x - 10, GLM.z + 120], [AG.x - 7480, -5020], 3, 0xc0392b);
+  kBoard(GLM.x + 50, GLM.h + 2.2, GLM.z - 100, 0, 'गुलमर्ग', 'GULMARG GONDOLA', 6, 1.5);
+  // Sonamarg: tents and dhabas in the meadow
+  for (let i = 0; i < 18; i++){ const a = rr()*Math.PI*2, d = 30 + rr()*90, x = SNM.x + Math.cos(a)*d, z = SNM.z + Math.sin(a)*d; if (roadDist(x - AG.x, z)[0] < 10) continue; if (i % 3){ agMesh(g, new THREE.ConeGeometry(2.6, 3.2, 4), std({ color: pick([0xf2c32e, 0xc0392b, 0x2f6fb0, 0x2e7d32], rr), roughness: 0.8 }), x, SNM.h + 1.6, z, rr()); } else hillHouse(B, R, x, z, 7, 5, 1, rr, a); }
+  kBoard(SNM.x - 150, SNM.h + 2.4, SNM.z + 36, 0, 'सोनमर्ग', 'SONAMARG · MEADOW OF GOLD', 7, 1.6);
+  // Zoji La: the army's sign, snow banks along the road and prayer flags
+  kBoard(ZJL.x + 12, ZJL.h + 3, ZJL.z + 10, -Math.PI/2, 'ज़ोजी ला', 'ZOJI LA · 11,575 FT', 7, 1.7);
+  { const P = KROAD.zojila.pts, hs = KROAD.zojila.hs, sb = []; for (let i = P.length - 40; i < P.length; i += 2){ if (i < 1) continue; const [x, z] = P[i], [x0, z0] = P[i - 1], a = Math.atan2(x - x0, z - z0); for (const s of [-1, 1]) sb.push([AG.x + x + Math.cos(a)*s*6, hs[i] - 0.5, z - Math.sin(a)*s*6, 2.2, 1.6 + rr(), 9, 0xf6f9fc, a]); } hBoxes(sb, HM.snowW); }
+  flagLine([ZJL.x - 20, ZJL.h + 6, ZJL.z - 10], [ZJL.x + 20, ZJL.h + 4, ZJL.z + 12], 26);
+  // Khardung La
+  kBoard(KHD.x + 10, KHD.h + 3, KHD.z + 6, -Math.PI/2, 'खारदुंग ला', 'KHARDUNG LA · 17,582 FT', 7, 1.7); flagLine([KHD.x - 22, KHD.h + 7, KHD.z], [KHD.x + 22, KHD.h + 5, KHD.z + 8], 30);
+  hillHouse(B, R, KHD.x - 14, KHD.z - 12, 8, 6, 1, rr, 0);
+  scene.add(g); mergeStatic(g); hBoxes(B, HM.facade); prismRoofs(R);
+}
+// ---------- Leh: the town, the palace, Shanti Stupa; Thiksey; the Indus; Pangong Tso ----------
+function buildLadakh(){
+  initKorMats(); const g = new THREE.Group(), B = [], R = [], rr = rng(5757);
+  for (let i = 0; i < 70; i++){ const a = rr()*Math.PI*2, d = 18 + rr()*100, x = LEH.x + Math.cos(a)*d, z = LEH.z + Math.sin(a)*d*0.9; if (roadDist(x - AG.x, z)[0] < 9 || (segNear(KPATHG, x - AG.x, z) || [99])[0] < 7 || Math.abs(z - LEH.z) < 7 && Math.abs(x - LEH.x) < 90) continue; ldkHouse(B, R, x, z, 8 + rr()*5, 7 + rr()*5, 1 + Math.floor(rr()*3), Math.round(rr()*2)*Math.PI/2); }
+  // the main bazaar: a row of shops and a line of prayer wheels
+  for (let k = -6; k <= 6; k++){ const x = LEH.x + k*12; for (const s of [-1, 1]) ldkHouse(B, R, x, LEH.z + s*13, 10, 7, 2, 0); }
+  for (let k = 0; k < 12; k++) agMesh(g, new THREE.CylinderGeometry(0.35, 0.35, 0.9, 10), AGM.gold, LEH.x - 30 + k*1.1, LEH.h + 1.2, LEH.z + 8.2, 0, false);
+  // Leh Palace: nine storeys of mud brick and timber, tapering as they climb
+  { const X = LPAL.x, Z = LPAL.z, Y = LPAL.h - 6; for (let k = 0; k < 5; k++){ const w = 34 - k*3.5, d = 20 - k*2, hh = 6.4; agMesh(g, new THREE.BoxGeometry(w, hh, d), KM.mud, X, Y + k*hh + hh/2, Z); agMesh(g, new THREE.BoxGeometry(w*0.4, 1.6, 1.4), KM.wood, X + (k % 2 ? 4 : -4), Y + k*hh + hh - 1.6, Z + d/2 + 0.6, 0, false); }
+    addBox(X - 17, Z - 10, X + 17, Z + 10, Y + 32, 'lpal'); flagLine([X, Y + 33, Z], [LEH.x, LEH.h + 6, LEH.z - 40], 40); flagLine([X + 10, Y + 30, Z + 6], [SHS.x, SHS.h + 6, SHS.z], 44); }
+  // Shanti Stupa: a white stupa on two terraces, with a gilded spire
+  { const X = SHS.x, Z = SHS.z, Y = SHS.h; agMesh(g, new THREE.BoxGeometry(30, 3.5, 30), HM.white, X, Y + 1.75, Z); addBox(X - 15, Z - 15, X + 15, Z + 15, Y + 3.5, 'shs'); agMesh(g, new THREE.BoxGeometry(22, 3, 22), HM.white, X, Y + 5, Z); addBox(X - 11, Z - 11, X + 11, Z + 11, Y + 6.5, 'shs');
+    agMesh(g, new THREE.CylinderGeometry(9, 9.6, 2, 32), HM.white, X, Y + 7.5, Z); agMesh(g, new THREE.SphereGeometry(9, 32, 16, 0, Math.PI*2, 0, Math.PI/2), HM.white, X, Y + 8.5, Z); agMesh(g, new THREE.CylinderGeometry(9.15, 9.15, 0.7, 32), AGM.gold, X, Y + 9.6, Z, 0, false);
+    agMesh(g, new THREE.BoxGeometry(3, 2, 3), HM.white, X, Y + 18.4, Z); agMesh(g, new THREE.ConeGeometry(1.3, 6, 12), AGM.gold, X, Y + 22.4, Z, 0, false); agMesh(g, new THREE.CylinderGeometry(2, 2, 0.3, 16), AGM.gold, X, Y + 25.4, Z, 0, false);
+    const bud = new THREE.Mesh(new THREE.CircleGeometry(2.4, 20), AGM.gold); bud.position.set(X, Y + 13, Z + 8.2); bud.rotation.x = -0.5; g.add(bud); }
+  // Thiksey: whitewashed monks' quarters climbing the hill to the red assembly hall
+  { const X = THK.x, Z = THK.z, Y = THK.h; for (let k = 0; k < 34; k++){ const a = rr()*Math.PI*2, d = 22 + rr()*70; const x = X + Math.cos(a)*d, z = Z + Math.sin(a)*d; if (Math.hypot(x - (AG.x - 2385), 0) < 18 && Math.abs(z - Z) < 50 || (segNear(KPATHG, x - AG.x, z) || [99])[0] < 6) continue; ldkHouse(B, R, x, z, 7 + rr()*4, 6 + rr()*3, 1 + Math.floor(rr()*2), Math.round(rr()*2)*Math.PI/2); }
+    agMesh(g, new THREE.BoxGeometry(24, 10, 16), KM.maroon, X, Y + 5, Z); agMesh(g, new THREE.BoxGeometry(24.4, 1.2, 16.4), std({ color: 0x3a2a1e }), X, Y + 10.6, Z, 0, false); addBox(X - 12, Z - 8, X + 12, Z + 8, Y + 11.2, 'thk');
+    agMesh(g, new THREE.BoxGeometry(16, 7, 10), HM.white, X - 2, Y + 14.7, Z - 2); for (const dx of [-6, 0, 6]) agMesh(g, new THREE.ConeGeometry(0.7, 2.4, 8), AGM.gold, X - 2 + dx, Y + 19.4, Z - 2, 0, false);
+    flagLine([X - 12, Y + 12, Z + 8], [X - 70, Y - 30, Z + 40], 30); flagLine([X + 12, Y + 12, Z - 8], [X + 60, Y - 36, Z - 50], 30);
+    // the row of chortens at the foot of the hill: one has a blue band
+    for (let k = 0; k < 8; k++){ const x = AG.x - 2392, z = Z - 38 + k*11, y = groundAt(x, z); chorten(g, x, y, z, 1, k === KORV.blueIdx ? std({ color: 0x1f4fb8, roughness: 0.5 }) : KM.maroon); KORV.chortens.push([x + 2.4, z]); } }
+  // the Indus below Leh, and Pangong Tso in its basin, turquoise at the edges and deep blue in the middle
+  ribbon(INDUS.pts.map(([x, z, y]) => V3(AG.x + x, y, z)), 9, HM.stream, 0.15, 8);
+  { const geo = new THREE.CircleGeometry(1, 64, 0, Math.PI*2); const pos = geo.attributes.position, col = []; for (let i = 0; i < pos.count; i++){ const r = Math.hypot(pos.getX(i), pos.getY(i)), c2 = new THREE.Color(0x2bc0d0).lerp(new THREE.Color(0x0d3f8c), smoothstep(0.2, 0.85, 1 - r)); col.push(c2.r, c2.g, c2.b); } geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.Mesh(geo, KM.pangong); m.rotation.x = -Math.PI/2; m.scale.set(PNG.rx*1.02, PNG.rz*1.02, 1); m.position.set(PNG.x, PNG.w, PNG.z); m.receiveShadow = true; scene.add(m); KORV.pangong = m; }
+  for (let i = 0; i < 9; i++){ const x = AG.x - 1750 + i*14, z = -7528 - (i % 2)*8; agMesh(g, new THREE.ConeGeometry(2.4, 3, 4), std({ color: pick([0xf4efe2, 0xf2c32e, 0xc0392b], rr), roughness: 0.8 }), x, groundAt(x, z) + 1.5, z, Math.PI/4); }
+  kBoard(AG.x - 1700, PNG.w + 6, -7536, 0, 'पैंगोंग त्सो', 'PANGONG TSO · 14,270 FT', 7, 1.7);
+  // golden poplars round Leh and along the Indus
+  const pp = []; for (let i = 0; i < 70; i++){ const a = rr()*Math.PI*2, d = 140 + rr()*120, x = LEH.x + Math.cos(a)*d, z = LEH.z + Math.sin(a)*d*0.7; if (z < LEH.z - 120 || roadDist(x - AG.x, z)[0] < 8) continue; pp.push([x, z, 0.8 + rr()*0.4]); }
+  for (let x = -3100; x < -1500; x += 40 + rr()*40){ const m = INDUS.pts.find(p => p[0] >= x); if (m) pp.push([AG.x + x, m[1] - 18 - rr()*10, 0.8 + rr()*0.4]); } poplars(pp, true);
+  scene.add(g); mergeStatic(g); hBoxes(B, KM.ladakhi); hBoxes(R, std({ color: 0xffffff, roughness: 0.9 }));
+}
+function buildKashmir(){
+  for (const [n, f] of [['Jammu', buildJammu], ['Vaishno Devi', buildVaishno], ['Banihal pass', buildPass], ['Srinagar', buildSrinagar], ['Dal Lake', buildDal], ['Nishat Bagh', buildNishat], ['high places', buildHighPlaces], ['Ladakh', buildLadakh]]){ try { f(); } catch (e){ console.warn(n + ':', e); } }
+  try { flushFlags(); } catch (e){ console.warn('flags:', e); }
+  try { initKorLife(); } catch (e){ console.warn('Kashmir life:', e); }
+}
+// ---------- life: shikaras on the lake, people, traffic ----------
+const routeOf = (pts, off = 0) => { const P = pts.map(([x, z]) => V3(AG.x + x, 0, z)); let len = 0; const cum = P.map((p, i) => i ? (len += p.distanceTo(P[i - 1])) : 0); return { P, cum, len }; };
+function shikaraMesh(rr){ const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 6.5, 4, 10), std({ color: 0x4a2c18, roughness: 0.7 })); hull.rotation.x = Math.PI/2; hull.scale.set(1, 1, 0.5); hull.position.y = 0.2; hull.castShadow = true; b.add(hull);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 3.2), std({ color: pick([0xc0392b, 0x2e7d32, 0x8e44ad, 0xf2c32e], rr), roughness: 0.8 })); canopy.position.set(0, 1.9, 0.6); b.add(canopy);
+  for (const [x, z] of [[-0.7, -0.9], [0.7, -0.9], [-0.7, 2.1], [0.7, 2.1]]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 4), KM.wood); p.position.set(x, 1.1, z); b.add(p); }
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 2.4), std({ color: 0xa83a2c, roughness: 0.9 })); seat.position.set(0, 0.45, 0.6); b.add(seat);
+  const man = makeHuman({ skin: pick(SKINS, rr), hair: 0xd8d4cc, top: 0x6b5a48, bottom: 0x6b5a48, jacket: 0x6b5a48, sleeve: 'long' }); man.position.set(0, 0.25, -2.6); man.scale.setScalar(0.9); b.add(man);
+  const oar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.4), KM.wood); oar.position.set(0.5, 0.8, -2.4); oar.rotation.x = 0.9; b.add(oar); b.userData.oar = oar; return b; }
+function initKorLife(){
+  const rr = rng(8282);
+  for (let i = 0; i < 9; i++){ const b = shikaraMesh(rr); scene.add(b); KORV.shikaras.push({ b, a: rr()*Math.PI*2, k: 0.5 + rr()*0.35, w: (rr() < 0.5 ? -1 : 1)*(0.012 + rr()*0.01) }); }
+  const spots = [[KORV.ghat ? KORV.ghat[0] - 10 : AG.x - 5560, -6200, 30, 0], [AG.x + NSH.x0 + 60, NSH.lz, 40, 0], [AG.x + NSH.x0 + 200, NSH.lz, 30, 0], [LEH.x, LEH.z, 40, 2], [THK.x - 40, THK.z, 30, 2], [VSD.x, VSD.z + 14, 30, 1], [KTR.x, KTR.z, 40, 1], [GLM.x, GLM.z, 60, 0], [SXR.clock[0], SXR.clock[1] + 10, 30, 0], [HZB.x, HZB.z + 30, 30, 0], [AG.x - 1720, -7530, 25, 0], [JMU.x, JMU.z + 50, 30, 1]];
+  for (let i = 0; i < 40; i++){
+    const [cx, cz, R, kind] = spots[i % spots.length], fem = rr() < 0.45;
+    const look = kind === 2 && rr() < 0.4 ? { skin: pick(SKINS, rr), hair: 0x2a1d14, top: 0x7a1f2b, bottom: 0x7a1f2b, jacket: 0xd4a017, sleeve: 'long' }
+      : fem ? { female: true, skin: pick(SKINS, rr), top: pick(kind === 1 ? [0xc0392b, 0xf28c28] : [0x8b1e2d, 0x1f3a5f, 0x6a1b9a, 0x2e7d32], rr), bottom: pick([0x2b2f36, 0x1f3a5f], rr), jacket: pick([0x8b1e2d, 0x37474f, 0x5d4037], rr), bindi: kind === 1 }
+      : { skin: pick(SKINS, rr), hair: pick(HAIRS, rr), top: pick(CLOTH, rr), bottom: pick([0x2b2f36, 0x37474f, 0x6b5a48], rr), jacket: pick([0x6b5a48, 0x37474f, 0x5d4037, 0x1f3a5f], rr), sleeve: 'long' };
+    const h = makeHuman(look); scene.add(h);
+    const pts = []; for (let k = 0; k < 4; k++){ const a = k/4*Math.PI*2 + rr(); pts.push(V3(cx + Math.cos(a)*R*(0.3 + rr()*0.6), 0, cz + Math.sin(a)*R*(0.3 + rr()*0.4))); }
+    AGLIFE.tourists.push({ h, pts, i: 0, pos: pts[0].clone(), yaw: 0, speed: 0.7 + rr()*0.5, pause: rr()*6, near: [cx, cz], onPlinth: false });
+  }
+  for (const name of ['klkJmu', 'banihal', 'blvd', 'snm', 'lehRd']){ const road = routeOf(KROAD[name].pts);
+    for (let i = 0; i < 3; i++){ const type = ['bus', 'hatch', 'suv', 'truck', 'auto'][(i + name.length) % 5]; const b = buildFromModel(type, pick(PAINTS)); if (!b) continue; scene.add(b.g); KORV.cars.push({ b, road, s: (i + 0.3)/3*road.len, dir: i % 2 ? 1 : -1, v: type === 'bus' || type === 'truck' ? 8 : 10 }); } }
+  new Vehicle('suv', JTS.x + 34, JTS.z - 14, Math.PI/2, { color: 0xf2f2f2 }); new Vehicle('auto', JTS.x + 46, JTS.z - 14, Math.PI/2);
+  if (KORV.boatSpawn) new Vehicle('boat', KORV.boatSpawn[0], KORV.boatSpawn[1], Math.PI/2, { color: 0x6a3a1e });
+  new Vehicle('moto', LEH.x + 20, LEH.z + 20, Math.PI/2, { color: 0x1b1b1f }); new Vehicle('moto', LEH.x + 24, LEH.z + 20, Math.PI/2, { color: 0x7a1f2b }); new Vehicle('suv', LEH.x - 30, LEH.z + 22, 0, { color: 0x2d6a4f });
+  new Vehicle('suv', GLM.x + 30, GLM.z - 120, 0, { color: 0x8f9aa3 });
+  KORV.ready = true;
+}
+function updateKashmir(dt, t){
+  if (!KORV.ready) return;
+  const lx = player.pos.x - AG.x, pz = player.pos.z, near = player.pos.x > 30000 && lx < -700 && pz < -3300;
+  // shikaras glide round the lake
+  for (const S of KORV.shikaras){ const show = near && Math.abs(pz - DAL.lz) < 1200 && Math.abs(lx - DAL.lx) < 1400; S.b.visible = show; if (!show) continue; S.a += S.w*dt*2.2;
+    const x = AG.x + DAL.lx + Math.cos(S.a)*DAL.rx*S.k, z = DAL.lz + Math.sin(S.a)*DAL.rz*S.k, x2 = AG.x + DAL.lx + Math.cos(S.a + S.w)*DAL.rx*S.k, z2 = DAL.lz + Math.sin(S.a + S.w)*DAL.rz*S.k;
+    S.b.position.set(x, 0.1 + Math.sin(t*1.6 + S.k*9)*0.05, z); S.b.rotation.y = Math.atan2(x2 - x, z2 - z); S.b.userData.oar.rotation.x = 0.9 + Math.sin(t*1.8 + S.k*7)*0.35; }
+  if (KORV.chutes) for (const c of KORV.chutes) c.material.map && (c.material.map.offset.y = (t*0.9) % 1);
+  // traffic
+  for (const C of KORV.cars){ C.s += C.dir*C.v*dt; const [x, z, a] = roadAt(C.road, C.s), off = C.dir > 0 ? 2.2 : -2.2, nx = Math.cos(a), nz = -Math.sin(a); C.b.g.position.set(x + nx*off, groundAtY(x + nx*off, z + nz*off, 1e4) + 0.05, z + nz*off); C.b.g.rotation.y = C.dir > 0 ? a : a + Math.PI; C.b.g.visible = near && C.b.g.position.distanceTo(player.pos) < 700; for (const w of C.b.wheels || []) if (w.spin) w.spin.rotation.x += C.v*dt/(w.r || 0.3); }
+  // Malhotra's SUV running for Pangong, keeping just ahead of you
+  const F = KORV.flee; if (F && !F.done){ const d = Math.hypot(player.pos.x - F.b.g.position.x, player.pos.z - F.b.g.position.z), want = player.mode !== 'vehicle' ? 4 : d > 150 ? 7 : d < 30 ? 19 : 14.5;
+    F.v = lerp(F.v, want, 1 - Math.exp(-1.5*dt)); F.s = Math.min(F.road.len - 14, F.s + F.v*dt); if (F.s >= F.road.len - 14){ F.done = true; F.v = 0; }
+    const [x, z, a] = roadAt(F.road, F.s); F.b.g.position.set(x, groundAtY(x, z, 1e4) + 0.05, z); F.b.g.rotation.y = a; for (const w of F.b.wheels || []) if (w.spin) w.spin.rotation.x += F.v*dt/(w.r || 0.3); F.dist = d; }
+  // the convoy seen from Leh Palace
+  const CV = KORV.convoy; if (CV) for (const C of CV.cars){ C.s += 9*dt; const [x, z, a] = roadAt(CV.road, C.s); C.b.g.position.set(x, groundAtY(x, z, 1e4) + 0.05, z); C.b.g.rotation.y = a; }
+}
+
 /* ================= story: The Navratna Map ================= */
 // Kabir Rao's home, "Rao Niwas", a red-tiled Konkan house on the western edge of Sagar Nagar (door faces east to the city).
 const HOME = { x: -415, z: 2300, h: 9.0 };
@@ -6507,7 +7015,7 @@ async function startMission(M, cp = 0){
 function cleanupMission(){
   abortWaits(new Abort()); objective(''); waypoint(null); timerStop(); STORY.promptReq = ''; STORY.photo = null; STORY.guards = null; STORY.chase = null; if (STORY.items) for (const it of STORY.items) if (it.mesh) it.mesh.visible = false; STORY.items = null; STORY.aartiOn = false; STORY.blockers = null;
   if (STORY.rivalBoat){ dropVehicle(STORY.rivalBoat); STORY.rivalBoat = null; }
-  STORY.zoom = 0; STORY.snow = false; STORY.mirrorOn = false;
+  STORY.zoom = 0; STORY.snow = false; STORY.mirrorOn = false; korDropFlee();
   for (const k of ['bunty', 'guard0', 'guard1', 'guard2', 'guard3']) hideNpc(k);
   if (STORY.bike){ STORY.bike.g.visible = false; }
   if (STORY.crates) for (const c of STORY.crates) c.visible = false;
@@ -6730,7 +7238,7 @@ function toggleJournal(){
   for (const M of MISSIONS){ const li = document.createElement('li'); li.className = STORY.done.has(M.id) ? 'done' : isAvail(M) ? 'next' : 'locked'; const b = document.createElement('b'); b.textContent = M.title; const s = document.createElement('span'); s.textContent = STORY.done.has(M.id) ? ' · passed' : isAvail(M) ? ' · next' : ''; const d = document.createElement('small'); d.textContent = M.blurb; li.append(b, s, d); ul.append(li); }
   const cl = $('#jchapters'); cl.innerHTML = '';
   for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) || (c.n === 'Chapter 2' && STORY.done.has('a4')) || (c.n === 'Chapter 3' && STORY.done.has('v4')) || (c.n === 'Chapter 4' && STORY.done.has('j4')) || (c.n === 'Chapter 5' && STORY.done.has('b4')) || (c.n === 'Chapter 6' && STORY.done.has('h4')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
-  const tv = $('#jtravel'); tv.innerHTML = ''; if (STORY.done.has('p5') && !STORY.cur){ const inHim = MAP_REGION.inAgra && player.pos.z < -3600, inBan = MAP_REGION.inAgra && !inHim && player.pos.x - AG.x > 4500; for (const [k, label] of [['konkan', 'Travel home to Sagar Nagar'], ['agra', 'Travel to Agra'], ...(STORY.done.has('j4') ? [['banaras', 'Travel to Banaras']] : []), ...(STORY.done.has('b4') ? [['himalaya', 'Travel to Haridwar (the Himalaya)']] : [])]){ if ((k === 'konkan' && !MAP_REGION.inAgra) || (k === 'agra' && MAP_REGION.inAgra && !inBan && !inHim) || (k === 'banaras' && inBan) || (k === 'himalaya' && inHim)) continue; const b = document.createElement('button'); b.className = 'hudbtn'; b.textContent = label; b.onclick = () => { j.hidden = true; travelTo(k); }; tv.append(b); } }
+  const tv = $('#jtravel'); tv.innerHTML = ''; if (STORY.done.has('p5') && !STORY.cur){ const inKor = MAP_REGION.inAgra && player.pos.z < -3300 && (player.pos.x - AG.x < -2400 || (player.pos.z < -7050 && player.pos.x - AG.x < -700)), inHim = MAP_REGION.inAgra && !inKor && player.pos.z < -3600, inBan = MAP_REGION.inAgra && !inHim && player.pos.x - AG.x > 4500; for (const [k, label] of [['konkan', 'Travel home to Sagar Nagar'], ['agra', 'Travel to Agra'], ...(STORY.done.has('j4') ? [['banaras', 'Travel to Banaras']] : []), ...(STORY.done.has('b4') ? [['himalaya', 'Travel to Haridwar (the Himalaya)']] : []), ...(STORY.done.has('h4') ? [['kashmir', 'Travel to Jammu (Kashmir & Ladakh)']] : [])]){ if ((k === 'konkan' && !MAP_REGION.inAgra) || (k === 'agra' && MAP_REGION.inAgra && !inBan && !inHim && !inKor) || (k === 'banaras' && inBan) || (k === 'himalaya' && inHim) || (k === 'kashmir' && inKor)) continue; const b = document.createElement('button'); b.className = 'hudbtn'; b.textContent = label; b.onclick = () => { j.hidden = true; travelTo(k); }; tv.append(b); } }
   drawNavMap($('#jmap')); j.hidden = false;
 }
 
@@ -6770,6 +7278,8 @@ function placeCast(){
   if (n && n.id === 'v2'){ spawnNpc('goswami', BIHARI.x - 4, BIHARI.z - 6, 0); spawnNpc('murli', BIHARI.x + 8, BIHARI.z - 4, -Math.PI/2); } else if (n && n.id === 'v3'){ spawnNpc('murli', BIHARI.x + 8, BIHARI.z - 4, -Math.PI/2); hideNpc('goswami'); } else if (n && n.id === 'v4'){ spawnNpc('murli', PREM.x, PREM.z - 118, Math.PI); hideNpc('goswami'); } else if (!STORY.cur){ hideNpc('murli'); hideNpc('goswami'); }
   if (n && (n.id === 'b2' || n.id === 'b3')){ const [bx, bz] = dashLow(12); spawnNpc('bhola', bx, bz, -Math.PI/2); } else if (!STORY.cur){ hideNpc('bhola'); hideNpc('bhante'); }
   if (!STORY.cur){ hideNpc('negi'); hideNpc('dadaji'); }
+  if (!STORY.cur){ hideNpc('rasool'); hideNpc('angmo'); }
+  if (n && n.id === 'k1') spawnNpc('meera', JTS.x + 8, JTS.z + 20, Math.PI); else if (n && (n.id === 'k2' || n.id === 'k3') && KORV.ghat) spawnNpc('meera', KORV.ghat[0] - 4, KORV.ghat[1] + 6, Math.PI/2); else if (n && n.id === 'k4') spawnNpc('meera', LEH.x - 20, LEH.z + 6, Math.PI/2); else
   if (n && n.id === 'h1') spawnNpc('meera', VJN.x + 8, VJN.z + 20, Math.PI); else if (n && n.id === 'h2') spawnNpc('meera', AG.x + CCH.lx - 40, CCH.lz + 14, Math.PI/2); else if (n && (n.id === 'h3' || n.id === 'h4')) spawnNpc('meera', AG.x + LIB.lx + 8, LIB.lz + 6, Math.PI/2); else
   if (n && n.id === 'b1') spawnNpc('meera', HAWA.x + 6, HAWA.fz + 20, Math.PI); else if (n && n.id === 'b4') spawnNpc('meera', DASH.x - 8, DASH.z + 6, Math.PI/2); else
   if (n && n.id === 'j2') spawnNpc('meera', HAWA.x + 6, HAWA.fz + 20, Math.PI); else if (n && n.id === 'j3') spawnNpc('meera', JANTAR.x + 14, JANTAR.z + 38, Math.PI); else if (n && n.id === 'j4' && AMBER.gate) spawnNpc('meera', AMBER.gate[0] + 8, AMBER.gate[1] + 4, -Math.PI/2);
@@ -6808,18 +7318,18 @@ function updateStory(dt, t){
 function initStory(){
   try { buildHome(); } catch (e){ console.warn('Home did not build:', e); }
   if (STORY.money != null) { player.money = STORY.money; updateWallet(); }
-  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z }, { n: 'Taj Mahal', x: TAJ.x, z: TAJ.z + 470 }, { n: 'Agra Fort', x: AFORT.x, z: AFORT.z + AFORT.r + 60 }, { n: 'Agra', x: AGRA.x, z: AGRA.z }, { n: 'Agra Cantt', x: ACANTT.x, z: ACANTT.z - 20 }, { n: 'Taj Ganj', x: GUEST.x, z: GUEST.z - 30 }, { n: 'Vrindavan', x: VRIN.x, z: VRIN.z + 80 }, { n: 'Prem Mandir', x: PREM.x, z: PREM.z + 140 }, { n: 'Keshi Ghat', x: KESHI.x, z: KESHI.zt + 10 }, { n: 'ISKCON', x: ISKCON.x, z: ISKCON.z + 50 }, { n: 'Jaipur', x: JAI.x, z: JAI.z + 120 }, { n: 'Hawa Mahal', x: HAWA.x, z: HAWA.fz + 22 }, { n: 'Amber Fort', x: AMBER.gate[0] + 20, z: AMBER.gate[1] }, { n: 'Jal Mahal', x: JALM.x, z: JALM.z + 260 }, { n: 'Nahargarh', x: NAHAR.x, z: NAHAR.z + 30 }, { n: 'Banaras', x: BN.x, z: BN.z }, { n: 'Dashashwamedh Ghat', x: DASH.x - 20, z: DASH.z }, { n: 'Manikarnika', x: MANI.x - 20, z: MANI.z }, { n: 'Kashi Vishwanath', x: KV.x, z: KV.z - 60 }, { n: 'Assi Ghat', x: AG.x + ghatXt(4380) - 20, z: 4380 }, { n: 'Varanasi Jn', x: VJN.x, z: VJN.z - 20 }, { n: 'Sarnath', x: SARN.x, z: SARN.z - 40 }, { n: 'Malviya Bridge', x: AG.x + (BRIDGE.x0 + BRIDGE.x1)/2, z: BRIDGE.z - 30 }, { n: 'Ramnagar Fort', x: RAMN.x + 20, z: RAMN.z + 110 }, { n: 'Bodh Gaya', x: MAHAB.x, z: MAHAB.z - 60 }, { n: 'Nalanda', x: NAL.x, z: NAL.z - 120 }, { n: 'Haridwar · Har Ki Pauri', x: HDW.x, z: HDW.z }, { n: 'Haridwar Jn', x: HSTN.x, z: HSTN.z - 20 }, { n: 'Rishikesh · Laxman Jhula', x: AG.x + gangaX(LJ.lz) - gangaHW(LJ.lz) - 60, z: LJ.lz + 10 }, { n: 'Dehradun', x: DDN.x, z: DDN.z }, { n: 'Mussoorie · the Mall', x: AG.x + LIB.lx, z: LIB.lz + 8 }, { n: 'Gun Hill', x: GUN.x, z: GUN.z + 14 }, { n: 'Kempty Falls', x: AG.x + KEMP.lx, z: KEMP.lz + 40 }, { n: 'Shimla · the Ridge', x: AG.x + CCH.lx - 30, z: CCH.lz + 10 }, { n: 'Jakhoo Temple', x: JAKHOO.x, z: JAKHOO.z + 14 }, { n: 'Shimla station', x: SMLST.x, z: SMLST.z + 8 }, { n: 'Kalka', x: AG.x + KLK.lx, z: KLK.lz + 30 }, { n: 'Gaurikund', x: GKD.x, z: GKD.z + 30 }, { n: 'Kedarnath', x: KED.x, z: KED.z + 60 });
+  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z }, { n: 'Taj Mahal', x: TAJ.x, z: TAJ.z + 470 }, { n: 'Agra Fort', x: AFORT.x, z: AFORT.z + AFORT.r + 60 }, { n: 'Agra', x: AGRA.x, z: AGRA.z }, { n: 'Agra Cantt', x: ACANTT.x, z: ACANTT.z - 20 }, { n: 'Taj Ganj', x: GUEST.x, z: GUEST.z - 30 }, { n: 'Vrindavan', x: VRIN.x, z: VRIN.z + 80 }, { n: 'Prem Mandir', x: PREM.x, z: PREM.z + 140 }, { n: 'Keshi Ghat', x: KESHI.x, z: KESHI.zt + 10 }, { n: 'ISKCON', x: ISKCON.x, z: ISKCON.z + 50 }, { n: 'Jaipur', x: JAI.x, z: JAI.z + 120 }, { n: 'Hawa Mahal', x: HAWA.x, z: HAWA.fz + 22 }, { n: 'Amber Fort', x: AMBER.gate[0] + 20, z: AMBER.gate[1] }, { n: 'Jal Mahal', x: JALM.x, z: JALM.z + 260 }, { n: 'Nahargarh', x: NAHAR.x, z: NAHAR.z + 30 }, { n: 'Banaras', x: BN.x, z: BN.z }, { n: 'Dashashwamedh Ghat', x: DASH.x - 20, z: DASH.z }, { n: 'Manikarnika', x: MANI.x - 20, z: MANI.z }, { n: 'Kashi Vishwanath', x: KV.x, z: KV.z - 60 }, { n: 'Assi Ghat', x: AG.x + ghatXt(4380) - 20, z: 4380 }, { n: 'Varanasi Jn', x: VJN.x, z: VJN.z - 20 }, { n: 'Sarnath', x: SARN.x, z: SARN.z - 40 }, { n: 'Malviya Bridge', x: AG.x + (BRIDGE.x0 + BRIDGE.x1)/2, z: BRIDGE.z - 30 }, { n: 'Ramnagar Fort', x: RAMN.x + 20, z: RAMN.z + 110 }, { n: 'Bodh Gaya', x: MAHAB.x, z: MAHAB.z - 60 }, { n: 'Nalanda', x: NAL.x, z: NAL.z - 120 }, { n: 'Haridwar · Har Ki Pauri', x: HDW.x, z: HDW.z }, { n: 'Haridwar Jn', x: HSTN.x, z: HSTN.z - 20 }, { n: 'Rishikesh · Laxman Jhula', x: AG.x + gangaX(LJ.lz) - gangaHW(LJ.lz) - 60, z: LJ.lz + 10 }, { n: 'Dehradun', x: DDN.x, z: DDN.z }, { n: 'Mussoorie · the Mall', x: AG.x + LIB.lx, z: LIB.lz + 8 }, { n: 'Gun Hill', x: GUN.x, z: GUN.z + 14 }, { n: 'Kempty Falls', x: AG.x + KEMP.lx, z: KEMP.lz + 40 }, { n: 'Shimla · the Ridge', x: AG.x + CCH.lx - 30, z: CCH.lz + 10 }, { n: 'Jakhoo Temple', x: JAKHOO.x, z: JAKHOO.z + 14 }, { n: 'Shimla station', x: SMLST.x, z: SMLST.z + 8 }, { n: 'Kalka', x: AG.x + KLK.lx, z: KLK.lz + 30 }, { n: 'Gaurikund', x: GKD.x, z: GKD.z + 30 }, { n: 'Kedarnath', x: KED.x, z: KED.z + 60 }, { n: 'Jammu Tawi', x: JTS.x, z: JTS.z + 17 }, { n: 'Raghunath Mandir, Jammu', x: JMU.x, z: JMU.z + 48 }, { n: 'Katra · Vaishno Devi', x: KTR.x, z: KTR.z }, { n: 'Jawahar Tunnel', x: AG.x + COL.lx, z: -4880 }, { n: 'Srinagar · Lal Chowk', x: SXR.clock[0], z: SXR.clock[1] + 14 }, { n: 'Dal Lake · shikara ghat', x: KORV.ghat ? KORV.ghat[0] - 4 : SXR.x, z: KORV.ghat ? KORV.ghat[1] : SXR.z }, { n: 'Nishat Bagh', x: AG.x + NSH.x0 - 8, z: NSH.lz + 20 }, { n: 'Gulmarg', x: GLM.x, z: GLM.z }, { n: 'Sonamarg', x: SNM.x, z: SNM.z }, { n: 'Zoji La', x: ZJL.x, z: ZJL.z }, { n: 'Leh', x: LEH.x, z: LEH.z + 4 }, { n: 'Thiksey', x: THK.x - 40, z: THK.z }, { n: 'Pangong Tso', x: AG.x - 1700, z: -7535 });
   placeCast(); STORY.ready = true;
 }
 function storyBegin(){
   if (!STORY.done.size && !STORY.cur){ banner('PROLOGUE', 'Monsoon Morning', 3400, 'start'); setTimeout(() => startMission(MISSIONS[0]), 1800); }
-  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Chapter 5 complete', n && n.giver === 'travel' ? 'Go to Sagar Nagar East bus stand (blue marker) and press E to take the train to Agra.' : n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 6, Kashmir and Ladakh, opens in the next update. O opens the journal.', 5200); }
+  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Chapter 6 complete', n && n.giver === 'travel' ? 'Go to Sagar Nagar East bus stand (blue marker) and press E to take the train to Agra.' : n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 7, Darjeeling and the North-East, opens in the next update. O opens the journal.', 5200); }
 }
 
 // ---------- Chapter 1: The Moonlit Tomb (Agra) ----------
 CAST.rafiq = { name: 'Rafiq Bhai', look: { skin: 0x9c6a48, hair: 0x5a5550, top: 0xf2efe6, bottom: 0xe8e2d4, sleeve: 'long', shoes: 0x5a3a22 }, voice: 'rounded' };
 CAST.malhotra = { name: 'Sikandar Malhotra', look: { skin: 0xc39270, hair: 0x101010, top: 0xf4f4f0, bottom: 0xf0f0ea, jacket: 0xf2f2ee, sleeve: 'long', shoes: 0xf2f2ee }, voice: 'buttery' };
-const TRAVEL = { konkan: { x: BUSSTAND[0], z: BUSSTAND[1] + 6, name: 'Sagar Nagar East' }, agra: { x: ACANTT.x, z: ACANTT.z + 17, name: 'Agra Cantt' }, banaras: { x: VJN.x, z: VJN.z + 17, name: 'Varanasi Junction' }, himalaya: { x: HSTN.x, z: HSTN.z + 17, name: 'Haridwar Junction' } };
+const TRAVEL = { konkan: { x: BUSSTAND[0], z: BUSSTAND[1] + 6, name: 'Sagar Nagar East' }, agra: { x: ACANTT.x, z: ACANTT.z + 17, name: 'Agra Cantt' }, banaras: { x: VJN.x, z: VJN.z + 17, name: 'Varanasi Junction' }, himalaya: { x: HSTN.x, z: HSTN.z + 17, name: 'Haridwar Junction' }, kashmir: { x: JTS.x, z: JTS.z + 17, name: 'Jammu Tawi' } };
 const A2_ROUTE = [[2200, 430], [1700, 570], [900, 900], [60, 1100], [-253, 1097], [-253, 597], [-250, 520], [-120, 330], [-120, 205]].map(([x, z]) => [AG.x + x, z]);
 const TAJW = (lx, lz) => [TAJ.x + lx, TAJ.z + lz];
 MISSIONS.push(
@@ -6835,7 +7345,7 @@ async function travelTo(where){
   if (STORY.cur){ toast('Finish the mission first', '', 1500); return; }
   if (player.mode === 'vehicle') exitVehicle(true);
   const T = TRAVEL[where];
-  await fadeTo(() => { tpTo(T.x, T.z); setMapRegion(where !== 'konkan'); }, where === 'himalaya' ? 'The Dehradun Express runs north through the night, and the hills rise at dawn… Haridwar' : where === 'banaras' ? 'The Kashi Vishwanath Express rolls east through the night… Varanasi' : where === 'agra' ? 'The Taj Express rattles north through the night… Agra' : 'Back home to the Konkan coast…');
+  await fadeTo(() => { tpTo(T.x, T.z); setMapRegion(where !== 'konkan'); }, where === 'kashmir' ? 'The Jammu Mail runs north through the night… Jammu Tawi' : where === 'himalaya' ? 'The Dehradun Express runs north through the night, and the hills rise at dawn… Haridwar' : where === 'banaras' ? 'The Kashi Vishwanath Express rolls east through the night… Varanasi' : where === 'agra' ? 'The Taj Express rattles north through the night… Agra' : 'Back home to the Konkan coast…');
   saveStory();
 }
 
@@ -7427,6 +7937,160 @@ async function missionH4(cp){
   banner('CHAPTER 5 COMPLETE', 'Navratna 5 of 9: Heera, the diamond', 4800, 'pass');
 }
 
+// ---------- Chapter 6: Roof of the World (Jammu, Kashmir and Ladakh) ----------
+CAST.rasool = { name: 'Rasool Chacha', look: { skin: 0xc8946c, hair: 0xeeeae2, top: 0x7a5a3a, bottom: 0x7a5a3a, jacket: 0x6b4a30, sleeve: 'long', shoes: 0x2a1d14 }, voice: 'rounded' };
+CAST.angmo = { name: 'Angmo', look: { female: true, skin: 0xb98a62, hair: 0x15100e, top: 0x7a1f2b, bottom: 0x3a2a1e, jacket: 0x7a1f2b, sleeve: 'long', shoes: 0x2a1d14 }, voice: 'airy' };
+MISSIONS.push(
+  { id: 'k1', ch: 'Chapter 6', title: 'Paradise on Earth', giver: 'meera', after: 'h4', reward: 2500, blurb: 'Drive from Jammu over the Banihal pass and through the Jawahar Tunnel to Srinagar, then take a boat across Dal Lake to the houseboat with the blue lotus.', run: missionK1 },
+  { id: 'k2', ch: 'Chapter 6', title: 'Garden of Joy', giver: 'meera', after: 'k1', reward: 3000, blurb: 'At dusk, slip past Malhotra\'s men up the twelve terraces of Nishat Bagh to the spring, then race them across Dal Lake.', run: missionK2 },
+  { id: 'k3', ch: 'Chapter 6', title: 'Over the Zoji La', giver: 'meera', after: 'k2', reward: 3500, blurb: 'Beat the snowstorm over the Zoji La to Ladakh, find Angmo in Leh bazaar and watch the valley from Leh Palace.', run: missionK3 },
+  { id: 'k4', ch: 'Chapter 6', title: 'Roof of the World', giver: 'meera', after: 'k3', reward: 7000, blurb: 'At dawn, find the sapphire in the chortens below Thiksey, then chase Malhotra on a motorbike to the shore of Pangong Tso.', run: missionK4 }
+);
+function freshBoat(x, z, yaw){ if (STORY.boat && vehicles.includes(STORY.boat)) dropVehicle(STORY.boat); STORY.boat = new Vehicle('boat', x, z, yaw, { color: 0x6a3a1e }); return STORY.boat; }
+function freshBike(x, z, yaw){ if (STORY.bike && vehicles.includes(STORY.bike)) dropVehicle(STORY.bike); STORY.bike = new Vehicle('moto', x, z, yaw, { color: 0x1b1b1f }); return STORY.bike; }
+function korDropFlee(){ for (const k of ['flee', 'convoy']){ const F = KORV[k]; if (!F) continue; for (const b of F.cars ? F.cars.map(c => c.b) : [F.b]) scene.remove(b.g); KORV[k] = null; } }
+async function missionK1(cp){
+  const R = KROAD.klkJmu, jx = JTS.x + 40, jz = JTS.z - 14, [gx, gz] = KORV.ghat;
+  if (cp < 1){
+    if (player.mode === 'vehicle') exitVehicle(true);
+    await fadeTo(() => { setClock(7.2); tpTo(JTS.x + 4, JTS.z + 18); spawnNpc('meera', JTS.x + 7, JTS.z + 19, Math.PI); freshJeep(jx, jz, -Math.PI/2); }, 'The Jammu Mail runs north through the night… Jammu Tawi, the City of Temples');
+    await sayLines([['Inspector Meera', 'Dal Lake is two hundred and fifty kilometres north, over the Pir Panjal. The Banihal road climbs over the range and goes through the Jawahar Tunnel at the top.'], ['Kabir', '"The lake of houseboats. Look for the blue lotus." There must be a thousand houseboats on Dal Lake.'], ['Inspector Meera', 'Then we look at a thousand houseboats. Malhotra\'s helicopter was seen landing at Srinagar yesterday. Come on.']]);
+    banner('CHAPTER 6', 'Roof of the World · Jammu, Kashmir & Ladakh', 3600, 'start');
+    const jeep = STORY.jeep; waypoint(jeep.pos.x, jeep.pos.z, 'jeep'); objective('Get in Meera\'s jeep'); await waitFor(() => player.veh === jeep);
+    hideNpc('meera');
+    if (KORV.tunS){ await reach(KORV.tunS[0], KORV.tunS[1], 30, 'Drive north up the Banihal road to the Jawahar Tunnel', { vehicle: true }); toast('Jawahar Tunnel', 'Two and a half kilometres through the Pir Panjal', 2600); }
+    await reach(gx + 6, gz, 26, 'Down into the Kashmir valley, across the Jhelum and on to the Dal Lake ghat', { vehicle: true });
+    toast('Srinagar', 'Dal Lake, the jewel of Kashmir', 2600);
+    checkpoint(1);
+  } else { await fadeTo(() => { if (player.mode === 'vehicle') exitVehicle(true); setClock(11); tpTo(gx, gz + 4); }, 'The shikara ghat, Dal Lake'); }
+  const boat = freshBoat(KORV.boatSpawn[0], KORV.boatSpawn[1], Math.PI/2);
+  waypoint(boat.pos.x, boat.pos.z, 'boat'); objective('Park, walk down the ghat steps and take the boat'); await waitFor(() => player.veh === boat);
+  waypoint(null); objective('Find the houseboat with the blue lotus. Sail close along the row of houseboats and read their names');
+  const seen = new Set(), HB = KORV.houseboats; let found = null;
+  await waitFor(() => { for (const B of HB){ if (Math.hypot(player.pos.x - B.bow[0], player.pos.z - B.bow[1]) > 16) continue; if (B.blue){ found = B; return true; } if (!seen.has(B.name)){ seen.add(B.name); toast('H.B. ' + B.name, 'No blue lotus on this one', 1500); } } return false; });
+  STORY.flash = 0.4;
+  await fadeTo(() => { exitVehicle(true); tpTo(found.x + 9.6, found.z); spawnNpc('rasool', found.x + 11.6, found.z - 1.4, -Math.PI/2); spawnNpc('meera', found.x + 11.6, found.z + 1.5, -Math.PI/2); }, 'A painted board with a blue lotus: Houseboat Neel Kamal');
+  await sayLines([['Rasool Chacha', 'Ramnath\'s grandson! Come, come, sit. Kahwa? Saffron and almonds. Your Dadaji drank six cups on this very deck.'], ['Kabir', 'You knew him, Rasool Chacha?'], ['Rasool Chacha', 'Forty years. Every spring he came to paint the chinars. Last April he gave me a riddle and said: only the boy gets it.'], ['Rasool Chacha', '"Where the water climbs twelve steps to the sky, the spring remembers what I left."'], ['Inspector Meera', 'Twelve steps… Nishat Bagh! The Garden of Joy has twelve terraces, one for each sign of the zodiac. The water comes down from a spring at the top.'], ['Rasool Chacha', 'Ah, but be careful. Since yesterday, men in black jackets are walking in Nishat after closing time. They do not look at flowers.'], ['Kabir', 'Malhotra\'s men. Then we go at dusk, when the garden empties.']]);
+  hideNpc('rasool'); hideNpc('meera');
+}
+async function missionK2(cp){
+  const N = NSH, Z = N.lz, X = i => AG.x + N.x0 + i*N.step, [tx, tz] = KORV.nishatTop, [bx, bz] = KORV.nishatBoat;
+  const guards = () => { STORY.blockers = KORV.nishatBlocks.slice(); STORY.guards = [guardAt('guard0', [[X(2), Z + 5], [X(6), Z + 5]]), guardAt('guard1', [[X(5), Z - 18], [X(10), Z - 18]]), guardAt('guard2', [[X(8) + 10, Z - 30], [X(8) + 10, Z + 30]]), guardAt('guard3', [[tx - 4, Z + 14], [tx - 4, Z - 14]])]; };
+  if (cp < 1){
+    if (player.mode === 'vehicle') exitVehicle(true);
+    await fadeTo(() => { setClock(18.6); tpTo(X(0) - 10, Z + 44); spawnNpc('meera', X(0) - 13, Z + 46, Math.PI/2); freshBoat(bx, bz, -Math.PI/2); }, 'Dusk on Dal Lake. The last shikaras drift home, and the gates of Nishat Bagh close…');
+    await sayLines([['Inspector Meera', 'Four men, maybe more. I will wait in the boat at the landing with the engine off.'], ['Kabir', 'The spring is at the very top, by the pavilion. Twelve terraces up.'], ['Inspector Meera', 'Keep behind the chinars along the walls. If they see you, run for the boat.']]);
+    checkpoint(1);
+  } else { await fadeTo(() => { if (player.mode === 'vehicle') exitVehicle(true); setClock(18.6); tpTo(X(0) - 10, Z + 44); freshBoat(bx, bz, -Math.PI/2); }, 'Nishat Bagh, at dusk'); }
+  hideNpc('meera');
+  if (cp < 2){
+    guards(); waypoint(tx, tz, 'the spring');
+    objective('Climb the twelve terraces to the spring by the pavilion without being seen');
+    await waitFor(() => { failIf(STORY.spotted, 'Malhotra\'s men saw you in the garden.'); if (pDist(tx, tz) < 20) waypoint(null); const near = pDist(tx, tz) < 2.8; STORY.promptReq = near ? '<kbd>E</kbd>Search the spring' : ''; if (near && STORY.keyE){ STORY.keyE = false; return true; } return false; });
+    STORY.promptReq = ''; STORY.flash = 0.5;
+    await sayLines([['Kabir', 'Under the lip of the spring, wedged behind a loose stone… a brass tube, sealed with wax.'], ['Kabir', '(reading) "Kabir. The sixth stone is blue, like the sky over the Indus. Cross the Zoji La. Below Thiksey, the chortens stand in a row: one wears a blue belt. Find Angmo in Leh bazaar, she will help you."'], ['Bunty', '(from the pavilion) Hey! The boy! He has something! Get him!']]);
+    checkpoint(2);
+  } else { await fadeTo(() => { setClock(18.8); tpTo(tx - 2, tz + 2); }, 'The spring at the top of Nishat'); guards(); }
+  for (const G of STORY.guards){ G.chase = true; G.run = 4.6; }
+  let boat = STORY.boat && vehicles.includes(STORY.boat) ? STORY.boat : freshBoat(bx, bz, -Math.PI/2);
+  timerStart(70, 'Malhotra\'s men caught you in the garden.'); waypoint(boat.pos.x, boat.pos.z, 'boat'); objective('Run! Down the terraces to the boat');
+  await waitFor(() => { failIf(STORY.caught, 'Malhotra\'s men caught you.'); return player.veh === boat; });
+  timerStop(); for (const G of STORY.guards) G.chase = false;
+  STORY.guards = null; STORY.blockers = null; for (const k of ['guard0', 'guard1', 'guard2', 'guard3']) hideNpc(k);
+  // a speedboat comes after you across the lake
+  const P = new Vehicle('boat', bx - 40, bz - 50, -Math.PI/2, { color: 0x151515 }); STORY.rivalBoat = P;
+  toast('A speedboat!', 'Bunty is coming after you across the lake', 2400);
+  timerStart(90, 'Bunty\'s speedboat cut you off.'); waypoint(CHC.x, CHC.z, 'Char Chinar'); objective('Lose the speedboat and get to Char Chinar island, where Meera is waiting');
+  const lakeIn = (x, z) => dalE(x - AG.x, z) < 0.94 && Math.hypot(x - CHC.x, z - CHC.z) > 22;
+  await waitFor(dt => {
+    const dx = player.pos.x - P.pos.x, dz = player.pos.z - P.pos.z, d = Math.hypot(dx, dz), sp = d > 60 ? 21 : 16, nx = P.pos.x + dx/d*sp*dt, nz = P.pos.z + dz/d*sp*dt;
+    if (lakeIn(nx, nz)){ P.pos.x = nx; P.pos.z = nz; } P.yaw = Math.atan2(dx, dz); P.vel && P.vel.set(0, 0, 0); P.speed = 0; P.place && P.place();
+    failIf(d < 5, 'Bunty\'s speedboat rammed you.');
+    return player.mode === 'vehicle' && pDist(CHC.x, CHC.z) < 30;
+  });
+  timerStop(); waypoint(null);
+  const go = { t: 0 }; await waitFor(dt => { go.t += dt; P.pos.x -= dt*14; P.pos.z += dt*10; P.vel && P.vel.set(0, 0, 0); P.place && P.place(); return go.t > 2.5; }); dropVehicle(P); STORY.rivalBoat = null;
+  await fadeTo(() => { exitVehicle(true); tpTo(CHC.x + 4, CHC.z); spawnNpc('meera', CHC.x + 1, CHC.z + 3, Math.PI/2); }, 'Under the four great chinars of Char Chinar…');
+  await sayLines([['Inspector Meera', 'He turned back. The lake police are out now, he will not try again tonight.'], ['Kabir', 'Dadaji\'s note says Ladakh. Over the Zoji La, to Thiksey, and a woman called Angmo in Leh.'], ['Inspector Meera', 'The Zoji La is closing for the winter any day now. We leave at first light and we do not stop.']]);
+  hideNpc('meera');
+}
+async function missionK3(cp){
+  const R = KROAD.zojila, sx = AG.x + R.pts[2][0], sz = R.pts[2][1];
+  if (cp < 1){
+    if (player.mode === 'vehicle') exitVehicle(true);
+    await fadeTo(() => { setClock(8.2); tpTo(sx + 6, sz + 3); spawnNpc('meera', sx + 8, sz + 5, 0); freshJeep(sx, sz, roadYaw(R, 2)); }, 'East up the Sindh valley, to Sonamarg, the Meadow of Gold');
+    await sayLines([['Inspector Meera', 'The army says a snowstorm will close the pass in five minutes. After that, nothing goes over the Zoji La until spring.'], ['Kabir', 'Then we go now.'], ['Inspector Meera', 'Mind the edge. The road is a ledge cut into the cliff.']]);
+    const jeep = STORY.jeep; waypoint(jeep.pos.x, jeep.pos.z, 'jeep'); objective('Get in Meera\'s jeep'); await waitFor(() => player.veh === jeep); hideNpc('meera');
+    STORY.snow = true; timerStart(300, 'The snowstorm closed the Zoji La.');
+    await reach(ZJL.x, ZJL.z, 30, 'Drive up the Zoji La before the storm closes the pass!', { vehicle: true });
+    timerStop(); STORY.snow = false; toast('Zoji La', '11,575 ft. Behind you the storm, ahead Ladakh', 2800);
+    await reach(LEH.x - 110, LEH.z, 26, 'Drive down into Ladakh, along the Indus to Leh', { vehicle: true });
+    checkpoint(1);
+  } else { await fadeTo(() => { if (player.mode === 'vehicle') exitVehicle(true); setClock(13); tpTo(LEH.x - 60, LEH.z + 2); }, 'Leh, in the cold desert'); }
+  spawnNpc('angmo', LEH.x + 12, LEH.z + 5, Math.PI);
+  await talkTo('angmo', 'Find Angmo in Leh bazaar, by the prayer wheels');
+  await sayLines([['Angmo', 'Julley! You are Ramnath-la\'s grandson. He said a boy with his frown would come.'], ['Kabir', 'He wrote that one of the chortens below Thiksey wears a blue belt.'], ['Angmo', 'Hmm. Thiksey has many chortens. But listen: this morning three black jeeps came through Leh from the Pangong road. Delhi number plates. An old man with white hair in the middle one.'], ['Kabir', 'Dadaji! Where did they go?'], ['Angmo', 'Climb up to the palace. From the top of the steps you can see the whole valley, all the way to Thiksey. Take my father\'s binoculars.']]);
+  hideNpc('angmo');
+  if (cp < 2){
+    const top = korPathAt('lpal').pts, T = top[top.length - 1], vx = AG.x + T[0], vz = T[1];
+    await useAt(vx, vz, 3, '<kbd>E</kbd>Look out with the binoculars', 'Climb the steps up to Leh Palace');
+    STORY.zoom = 10;
+    const road = routeOf(KROAD.png.pts), cars = []; for (let i = 0; i < 3; i++){ const b = buildFromModel('suv', 0x101012); if (!b) continue; scene.add(b.g); cars.push({ b, s: 70 - i*16 }); }
+    KORV.convoy = { road, cars };
+    const lead = cars[0].b.g; waypoint(lead.position.x, lead.position.z, 'the Thiksey road');
+    objective('Find Malhotra\'s jeeps on the road east past Thiksey. Centre them in the binoculars and press E');
+    await waitFor(() => {
+      waypoint(lead.position.x, lead.position.z, 'the Thiksey road');
+      _vd.copy(lead.position).sub(camera.position).normalize(); camera.getWorldDirection(_vf); const ok = _vd.dot(_vf) > Math.cos(0.07) && pDist(vx, vz) < 6;
+      STORY.promptReq = ok ? '<kbd>E</kbd>Look closer' : ''; if (ok && STORY.keyE){ STORY.keyE = false; return true; } return false;
+    });
+    STORY.promptReq = ''; waypoint(null);
+    await sayLines([['Kabir', 'Three black jeeps, past Thiksey, heading east… and a helicopter waiting by the blue water at the end of the road.'], ['Angmo', '(beside him, out of breath) That is the road to Pangong Tso. Five hours by jeep… but they have a helicopter there. They will be gone by tomorrow.'], ['Kabir', 'Then tomorrow at dawn we find the sapphire first, and catch them before they fly.']]);
+    STORY.zoom = 0; korDropFlee();
+  }
+}
+async function missionK4(cp){
+  const C = KORV.chortens, R = KROAD.png, P0 = R.pts[0], bk = [AG.x + P0[0] + 10, P0[1] - 12];
+  if (cp < 1){
+    if (player.mode === 'vehicle') exitVehicle(true);
+    await fadeTo(() => { setClock(6.1); tpTo(C[0][0] + 6, C[0][1] - 10); spawnNpc('angmo', C[0][0] + 9, C[0][1] - 12, 0); freshBike(bk[0], bk[1], 0); }, 'Dawn below Thiksey. Horns and drums from the monastery, and frost on the prayer flags…');
+    await sayLines([['Angmo', 'Eight chortens, all painted the same red and white. The monks say a traveller paid for one last spring, to be repainted.'], ['Kabir', 'With a blue belt. Let\'s find it.']]);
+    STORY.items = C.map(([x, z]) => ({ x, z, mesh: markMesh(x, z) }));
+    objective('Search the row of chortens below Thiksey for the one with a blue band (E)');
+    await waitFor(() => {
+      let near = -1; STORY.items.forEach((it, i) => { if (it.mesh.visible && pDist(it.x, it.z) < 2.4) near = i; });
+      STORY.promptReq = near >= 0 ? '<kbd>E</kbd>Search the chorten' : '';
+      if (near >= 0 && STORY.keyE){ STORY.keyE = false; if (near === KORV.blueIdx) return true; STORY.items[near].mesh.visible = false; toast('Only old butter lamps', 'Red band. Not this one.', 1500); }
+      return false;
+    });
+    STORY.promptReq = ''; for (const it of STORY.items) it.mesh.visible = false; STORY.items = null; STORY.flash = 1;
+    await sayLines([['Kabir', 'Behind a little door in the blue band, in a fold of yellow silk… a stone as blue as the sky above the Indus.', 'Neelam, the sapphire. The sixth Navratna.'], ['Angmo', 'Kabir. The road. Look.'], ['Kabir', 'A white jeep, alone, going fast towards Pangong… Malhotra himself. And Dadaji is in the back!'], ['Angmo', 'My cousin\'s motorbike, there by the road. Go! I will call the ITBP post at Pangong.']]);
+    checkpoint(1);
+  } else { await fadeTo(() => { if (player.mode === 'vehicle') exitVehicle(true); setClock(6.6); tpTo(bk[0] - 4, bk[1] + 2); freshBike(bk[0], bk[1], 0); }, 'Below Thiksey, the Pangong road'); }
+  hideNpc('angmo');
+  const b = buildFromModel('suv', 0xf4f4f0); scene.add(b.g); KORV.flee = { b, road: routeOf(R.pts), s: 10, v: 0, dist: 0, done: false };
+  const bike = STORY.bike; waypoint(bike.pos.x, bike.pos.z, 'motorbike'); objective('Get on the motorbike'); await waitFor(() => player.veh === bike);
+  const F = KORV.flee, end = R.pts[R.pts.length - 1];
+  await waitFor(() => { waypoint(F.b.g.position.x, F.b.g.position.z, 'Malhotra'); objective(`Chase Malhotra's jeep to Pangong Tso! · ${Math.round(F.dist)} m`); failIf(F.dist > 300, 'Malhotra got away with Dadaji.'); return F.done && pDist(AG.x + end[0], end[1]) < 45; });
+  waypoint(null);
+  const hx = AG.x + end[0] - 110, hz = end[1] - 6, heli = new Vehicle('heli', hx, hz, Math.PI/2);
+  const fx = F.b.g.position.x, fz = F.b.g.position.z;
+  await fadeTo(() => { exitVehicle(true); tpTo(fx + 14, fz + 4); const M = spawnNpc('malhotra', fx - 4, fz + 2, Math.PI/2), D = spawnNpc('dadaji', fx - 6, fz - 1, Math.PI/2), G0 = spawnNpc('guard0', fx - 3, fz - 3, Math.PI/2, 'guard'); }, 'Pangong Tso, fourteen thousand feet up. Blue water, and nothing else for a hundred miles…');
+  await sayLines([['Sikandar Malhotra', 'Persistent boy. Do you know what the Navratna Map is worth when all nine stones are on it? More than this whole valley.'], ['Kabir', 'Let him go, Malhotra. Dadaji is seventy-four years old.'], ['Sikandar Malhotra', 'The sapphire. In my hand. Now.'], ['Dadaji', 'Kabir, no! The stones are not his to sell. Not one of them.'], ['Kabir', '(quietly) I am not giving him anything, Dadaji.'], ['ITBP Jawan', '(over a loudhailer, from the road) ITBP! Stand where you are!']]);
+  for (let k = 0; k < 3; k++) spawnNpc('itbp' + k, player.pos.x + 20 + k*3, player.pos.z + 10, -Math.PI/2, 'itbp');
+  const M = STORY.npcs.malhotra, D = STORY.npcs.dadaji, G0 = STORY.npcs.guard0;
+  walkTo(M, [[hx + 3, hz]], true); D.run = 3.2; walkTo(D, [[hx + 4, hz + 1]], true); walkTo(G0, [[hx + 5, hz - 1]], true);
+  await sayLines([['Dadaji', '(as they drag him to the helicopter, he pushes his old notebook into Kabir\'s hands) Where tea grows in the clouds and the bridges are alive, Kabir! Remember!']]);
+  await waitFor(() => Math.hypot(D.pos.x - hx, D.pos.z - hz) < 8 || !D.path || !D.path.length);
+  hideNpc('malhotra'); hideNpc('dadaji'); hideNpc('guard0');
+  heli.pos.y = groundAt(hx, hz) + 1; STORY.heliOut = { v: heli, t: 0 }; korDropFlee();
+  await sleepS(3);
+  spawnNpc('meera', player.pos.x + 4, player.pos.z + 6, Math.PI);
+  await sayLines([['Inspector Meera', '(running up from the ITBP jeep) Kabir! Gone again?'], ['Kabir', 'Gone again. But we have the sapphire, Meera, and Dadaji gave me his notebook.'], ['Kabir', 'Tea in the clouds… that is Darjeeling. And bridges that are alive: the living root bridges of Meghalaya. He is sending us to the North-East.'], ['Inspector Meera', 'Then the North-East it is. Six stones found, Kabir. Three to go.']]);
+  for (let k = 0; k < 3; k++) hideNpc('itbp' + k); hideNpc('meera');
+  banner('CHAPTER 6 COMPLETE', 'Navratna 6 of 9: Neelam, the blue sapphire', 4800, 'pass');
+}
+
 /* ================= boot ================= */
 const HEROES = [
   { key: 'kid', name: 'Explorer Kid' },
@@ -7471,10 +8135,12 @@ async function boot(data){
   await buildCityMask(CG6, p => setStatus('Laying out Banaras…', 0.219));
   await buildCityMask(CG7, p => setStatus('Laying out Dehradun…', 0.2195));
   await buildCityMask(CG8, p => setStatus('Laying out Haridwar…', 0.22));
+  await buildCityMask(CG10, p => setStatus('Laying out Jammu…', 0.2205));
+  await buildCityMask(CG9, p => setStatus('Laying out Srinagar…', 0.221));
   initLinks();
-  buildCity(CG); buildCity(CG2); buildCity(CG3); buildCity(CG4); buildCity(CG5); buildCity(CG6); buildCity(CG7); buildCity(CG8); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
+  buildCity(CG); buildCity(CG2); buildCity(CG3); buildCity(CG4); buildCity(CG5); buildCity(CG6); buildCity(CG7); buildCity(CG8); buildCity(CG9); buildCity(CG10); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
   await loadCityModels(p => setStatus('Placing the Blender buildings…', 0.22 + p*0.02));
-  planStreetProps(CG); planStreetProps(CG2); planStreetProps(CG3); planStreetProps(CG4); planStreetProps(CG5); planStreetProps(CG6); planStreetProps(CG7); planStreetProps(CG8); await loadProps(p => setStatus('Dressing the streets…', 0.24));
+  planStreetProps(CG); planStreetProps(CG2); planStreetProps(CG3); planStreetProps(CG4); planStreetProps(CG5); planStreetProps(CG6); planStreetProps(CG7); planStreetProps(CG8); planStreetProps(CG9); planStreetProps(CG10); await loadProps(p => setStatus('Dressing the streets…', 0.24));
   setStatus('Dressing the people…', 0.243); await loadCharacters();
   setStatus('Parking the vehicles…', 0.245); await loadVehicleModels();
   setStatus('Switching on the signals…', 0.25); planSignals(); await loadTrafficModels(); initConvoy();
@@ -7522,6 +8188,6 @@ $('#play').addEventListener('click', () => {
   if (!isTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
   setTimeout(storyBegin, 1200);
 });
-if (/[?&]debug/.test(location.search)) window.__g = { HIMV, HROAD, HPATHS, HTRACK, KED, GKD, JAKHOO, SMLST, GUN, DEO, MSR, SML, LIB, KULRI, HSTN, HDW, DDN, CCH, SCANDAL, LJ, KEMP, KLK, CG7, CG8, toyPark, gangaHW, himStepAt, himPathAt, roadDist, BN, CG6, DASH, MANI, KV, GHATS, GB, GSTEP, ghatXw, ghatXt, ghatStepAt, gangaX, BNV, BRIDGE, VJN, SARN, RAMN, MAHAB, NAL, dropVehicle, vehicles, exitVehicle, groundAtY, JAI, HAWA, JANTAR, CPAL, JALM, NAHAR, AMBER, MAOTA, VRIN, PREM, KESHI, BIHARI, NIDHI, ISKCON, AG, TAJ, AFORT, ACANTT, GUEST, travelTo, setMapRegion, agraH, STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
+if (/[?&]debug/.test(location.search)) window.__g = { AROADS, HPATHS, KORV, KROAD, KPATHS, korPathAt, korH, korW, JTS, JMU, SXR, DAL, NSH, CHC, GLM, SNM, ZJL, LEH, LPAL, SHS, THK, PNG, KHD, COL, VSD, KTR, HZB, BAHU, dalE, CG9, CG10, HIMV, HROAD, HPATHS, HTRACK, KED, GKD, JAKHOO, SMLST, GUN, DEO, MSR, SML, LIB, KULRI, HSTN, HDW, DDN, CCH, SCANDAL, LJ, KEMP, KLK, CG7, CG8, toyPark, gangaHW, himStepAt, himPathAt, roadDist, BN, CG6, DASH, MANI, KV, GHATS, GB, GSTEP, ghatXw, ghatXt, ghatStepAt, gangaX, BNV, BRIDGE, VJN, SARN, RAMN, MAHAB, NAL, dropVehicle, vehicles, exitVehicle, groundAtY, JAI, HAWA, JANTAR, CPAL, JALM, NAHAR, AMBER, MAOTA, VRIN, PREM, KESHI, BIHARI, NIDHI, ISKCON, AG, TAJ, AFORT, ACANTT, GUEST, travelTo, setMapRegion, agraH, STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>
