@@ -21,7 +21,7 @@ Everything you see was modelled in Blender and runs in real time with [three.js]
 
   Then open http://localhost:8000 in Chrome, Edge or Firefox. A desktop GPU is recommended; on phones choose **Graphics: Low**.
 
-The menu shows the build number under the buttons (for example "Build 25 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
+The menu shows the build number under the buttons (for example "Build 26 · Ghibli-style characters"). If you still see an older build, reload the page without the cache (Ctrl+Shift+R).
 
 ## Controls
 
@@ -80,7 +80,22 @@ An original adventure thriller told in GTA-style chapters and missions.
 3. *Where the Emperor Looked*: find Dadaji's three carved marks inside Agra Fort while Malhotra's men search the lawns.
 4. *Moonlight at the Taj*: at midnight under a full moon, slip through the guards' torchlight, climb the plinth, find the pearl at the north-east minaret, face Malhotra, and escape across the Yamuna in Rafiq's boat.
 
-Chapters 2 (Vrindavan and the Prem Mandir) and 3 (Jaipur) are next, in the same Braj region.
+**Playable now: Chapter 2, Flutes of Braj (Vrindavan)**, four missions:
+1. *Road to Braj*: Rafiq drives you up the Yamuna. Meet Murli, a flute-playing boatboy, at Keshi Ghat and follow him through the lanes to Goswami-ji at Banke Bihari.
+2. *Monkey Business*: a Vrindavan monkey snatches Kabir's glasses. Chase it through the lanes and get them back, and spot Bunty hunting for you.
+3. *Lights of Prem Mandir*: at the evening light show, cross the temple garden to Murli without Malhotra's men seeing you.
+4. *Raas in Nidhivan*: float a diya at the Keshi Ghat aarti, then slip into Nidhivan at midnight, follow the sound of the flute to the hollow tulsi tree that hides the emerald, and escape by boat.
+
+Chapter 3 (Jaipur) is next.
+
+### Vrindavan
+Up the Yamuna from Agra (by the Agra–Vrindavan road, or the M map):
+- **Prem Mandir**: white marble on a stepped plinth, two storeys of carved pillars, a great central dome with a gold kalash, side domes and rows of chhatris, in gardens with flower beds, fountains, water channels, a Govardhan hill and a grand arched gate. After dark its marble washes slowly through pink, blue, green, gold and violet.
+- **Banke Bihari Mandir**: a pink sandstone façade with arches, jharokhas, chhatris, a shikhara and saffron flags on a busy square in the old town.
+- **ISKCON Krishna-Balaram Mandir**: three white shikharas with gilded kalash and saffron flags above a pillared hall.
+- **Keshi Ghat**: sandstone steps down into the Yamuna below a row of arched pavilions crowned with chhatris.
+- **Nidhivan**: a walled grove of low, twisted tulsi trees around the little Rang Mahal, where by legend Krishna dances every night.
+- Pilgrims in saffron and white, troops of monkeys, cows in the lanes, and a town of warm-toned houses.
 
 ### Agra
 Agra is its own region of the map, reached by train from Sagar Nagar East bus stand (press E at the blue marker or the travel point) or with **Travel** in the journal (O). The minimap and the M map switch to Agra while you are there.

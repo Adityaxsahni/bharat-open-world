@@ -224,7 +224,7 @@ class SafeGLTFLoader extends GLTFLoader {
   }
 }
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-const BUILD = '25', CHAR_V = '22';
+const BUILD = '26', CHAR_V = '22';
 
 /* ================= utilities ================= */
 const $ = s => document.querySelector(s);
@@ -1267,6 +1267,7 @@ function buildCity(g){
   for (let bi = 0; bi < nB; bi++) for (let bj = 0; bj < nB; bj++){
     const x0 = g.ox + bi*P + g.road, z0 = g.oz + bj*P + g.road, cx = x0 + B/2, cz = z0 + B/2, dc = Math.hypot(cx - C.x, cz - C.z);
     if (dc > C.r - 50) continue;
+    if (C.reserve && C.reserve.some(([rx, rz, rr]) => Math.hypot(cx - rx, cz - rz) < rr)) continue;
     if (![[x0 + 2, z0 + 2], [x0 + B - 2, z0 + 2], [x0 + 2, z0 + B - 2], [x0 + B - 2, z0 + B - 2], [cx, cz]].every(([x, z]) => ok(x, z))) continue;
     if (inCorridor(cx, cz, 70) && cz < 1800) continue;
     if (g === CG && bi === 8 && bj === 8){ CG.parking = { x0, z0, x1: x0 + B, z1: z0 + B }; continue; }
@@ -1520,7 +1521,7 @@ INK_MAT.customProgramCacheKey = () => 'charink';
 function addInk(root){
   const list = []; root.traverse(m => { if (m.isSkinnedMesh && !INK_SKIP.test(m.material.name)) list.push(m); });
   for (const m of list){
-    const k = new THREE.SkinnedMesh(m.geometry, INK_MAT); k.name = m.name + '_ink'; k.userData.ink = true;
+    const k = new THREE.SkinnedMesh(m.geometry, INK_MAT); k.name = m.name + '_ink'; k.userData.ink = true; k.userData.inkOf = m.material.name;
     k.position.copy(m.position); k.quaternion.copy(m.quaternion); k.scale.copy(m.scale);
     k.bind(m.skeleton, m.bindMatrix); k.castShadow = false; k.receiveShadow = false; k.frustumCulled = false; m.parent.add(k);
   }
@@ -1545,6 +1546,9 @@ function makeCharacter(o){
   const skin = o.skin ?? 0xa8714a, hair = o.hair ?? 0x15100e, top = o.top ?? 0xf0f0ea, bottom = o.bottom ?? 0x2b3a55, shoes = o.shoes ?? (fem ? 0x7a5230 : 0x2a2a2e);
   root.traverse(m => {
     if (!m.isMesh) return; const n = m.material.name;
+    const hideIt = nm => (o.noGlasses && nm.startsWith('M_Glasses')) || (o.noPack && nm.startsWith('M_Pack')) || (o.noCap && nm.startsWith('M_Cap'));
+    if (m.userData.ink && hideIt(m.userData.inkOf || '')){ m.visible = false; return; }
+    if (!m.userData.ink && hideIt(n)){ m.visible = false; return; }
     if (m.userData.ink){ if (m.morphTargetDictionary){ m.morphTargetInfluences = m.morphTargetInfluences.slice(); morphs.push(m); } return; }
     if (m.morphTargetDictionary){ m.morphTargetInfluences = m.morphTargetInfluences.slice(); morphs.push(m); }
     if (o.hero && o.keepLook && !n.startsWith('M_Skin') && !n.startsWith('M_Lip')) return;
@@ -4209,6 +4213,7 @@ function agraH(x, z){
   h = lerp(Math.min(h, 6.8), h, smoothstep(W + 40, W + 300, dzr));
   // Agra city
   const dc = Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z); if (dc < AGRA.r + 400) h = lerp(AGRA.h, h, smoothstep(AGRA.r, AGRA.r + 400, dc));
+  h = vrinFlats(lx, lz, h);
   // the fort on its rise
   const df = Math.hypot(lx - AFORT.lx, lz - AFORT.lz); if (df < AFORT.r + 110) h = lerp(AFORT.h, h, smoothstep(AFORT.r + 20, AFORT.r + 110, df));
   // station pad
@@ -4218,12 +4223,14 @@ function agraH(x, z){
   h = flatPadsAgra(lx, lz, h);
   // the river itself (not under the Taj's riverfront terrace)
   const tajZone = Math.abs(lx - TAJ.lx) < 162 && lz > -284;
-  if (!tajZone && dzr < W + 70) h = lerp(-3.4, h, smoothstep(W - 8, W + 70, dzr));
+  const gz = ghatZone(lx, lz);
+  if (!tajZone && !gz && dzr < W + 70) h = lerp(-3.4, h, smoothstep(W - 8, W + 70, dzr));
+  if (gz) h = ghatH(lx, lz, h);
   // the Taj complex: flat on three sides, a sheer terrace wall to the river on the north
   { const ax = Math.max(0, Math.abs(lx - TAJ.lx) - 160), az = Math.max(0, lz - 300); if (lz > -284 || Math.abs(lx - TAJ.lx) > 160){ const ad = Math.hypot(ax, az); if (lz > -284 && ad < 60) h = lerp(TAJ.y0, h, smoothstep(0, 60, ad)); } }
   return h;
 }
-const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30) || (Math.abs(lx - JAMA.lx) < 90 && Math.abs(lz - JAMA.lz) < 280) || (Math.abs(lx - MEHTAB.lx) < 160 && Math.abs(lz - MEHTAB.lz) < 140); };
+const agraNoVeg = (x, z) => { const lx = x - AG.x, lz = z; return (Math.abs(lx - TAJ.lx) < 210 && lz > -300 && lz < 470) || Math.hypot(lx - AFORT.lx, lz - AFORT.lz) < AFORT.r + 70 || (Math.abs(lx - ACANTT.lx) < 240 && Math.abs(lz - ACANTT.lz) < 120) || roadDist(lx, lz)[0] < 14 || Math.hypot(lx - (AGRA.x - AG.x), lz - AGRA.z) < AGRA.r + 60 || (Math.abs(lx - GUEST.lx) < 40 && Math.abs(lz - GUEST.lz) < 30) || (Math.abs(lx - JAMA.lx) < 90 && Math.abs(lz - JAMA.lz) < 280) || (Math.abs(lx - MEHTAB.lx) < 160 && Math.abs(lz - MEHTAB.lz) < 140) || vrinNoVeg(x, z); };
 function agraColor(x, z, h, ny, c, forMap){
   const lx = x - AG.x, n1 = noise2(lx/140, z/140), n2 = noise2(lx/31, z/31);
   // dusty Braj plains with mustard, wheat and fallow fields
@@ -4236,6 +4243,7 @@ function agraColor(x, z, h, ny, c, forMap){
   const k = 1 + n2*0.06; c.r *= k; c.g *= k; c.b *= k; return c;
 }
 function agraRegionName(x, z){
+  const vn = vrinRegionName(x, z); if (vn) return vn;
   const lx = x - AG.x, lz = z;
   if (Math.abs(lx - TAJ.lx) < 170 && lz > -290 && lz < 420) return 'Taj Mahal';
   if (Math.hypot(lx - GUEST.lx, lz - GUEST.lz) < 120) return 'Taj Ganj';
@@ -4451,7 +4459,7 @@ function buildAgraTown(){
   new Vehicle('auto', S.x + 40, S.z - 12, Math.PI/2); new Vehicle('moto', S.x + 50, S.z - 12, Math.PI/2, { color: 0xc0392b }); new Vehicle('hatch', S.x + 62, S.z - 14, Math.PI/2);
   new Vehicle('moto', G.x + 12, G.z - 10, 0, { color: 0x2f6fa8 }); new Vehicle('auto', G.x - 14, G.z - 12, 0);
 }
-function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } try { buildAgraPolish(); } catch (e){ console.warn('Agra polish:', e); } }
+function buildAgra(){ try { buildAgraTown(); } catch (e){ console.warn('Agra town:', e); } try { buildTaj(); } catch (e){ console.warn('Taj:', e); } try { buildAgraFort(); } catch (e){ console.warn('Agra Fort:', e); } try { buildAgraPolish(); } catch (e){ console.warn('Agra polish:', e); } buildVrindavan(); }
 
 // ---------- the Agra map (minimap and M map) ----------
 const agraMap = document.createElement('canvas'); agraMap.width = agraMap.height = MAPN;
@@ -4462,7 +4470,8 @@ async function paintAgraMap(){
   sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, MAPN, MAPN);
   const M = (lx, lz) => [W2M(lx), W2M(lz)];
   g.strokeStyle = '#f0b429'; g.lineWidth = 2.4; g.lineCap = 'round'; for (const R of AROADS){ g.beginPath(); R.pts.forEach((p, i) => { const [a, b] = M(p[0], p[1]); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
-  const G = CG3; g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } }
+  for (const G of [CG3, CG4]){ g.fillStyle = 'rgba(48,48,52,.55)'; for (let k = 0; k < Math.ceil(G.size/G.P); k++){ const a = G.ox + k*G.P + 7, b = G.oz + k*G.P + 7; for (let s = 0; s < G.size; s += 10){ for (const [x, z] of [[a, G.oz + s], [G.ox + s, b]]) if (maskAt(x, z)){ const [u, v] = M(x - AG.x, z); g.fillRect(u - 0.6, v - 0.6, 1.3, 1.3); } } } }
+  g.fillStyle = '#ffffff'; for (const p of [PREM, ISKCON]){ const [a, b] = M(p.x - AG.x, p.z); g.fillRect(a - 4, b - 4, 8, 8); } g.fillStyle = '#a8573a'; { const [a, b] = M(KESHI.lx, KESHI.zt); g.fillRect(a - 6, b - 2, 12, 4); }
   g.fillStyle = '#f6f1e8'; let [u, v] = M(TAJ.lx, TAJ.lz); g.fillRect(u - 5, v - 5, 10, 10); g.fillStyle = '#9e4a32'; [u, v] = M(AFORT.lx, AFORT.lz); g.beginPath(); g.arc(u, v, 8, 0, 7); g.fill();
 }
 
@@ -4587,7 +4596,7 @@ function updateAgraLife(dt, t){
   const near = inAgra(player.pos.x), nearTaj = near && Math.hypot(player.pos.x - TAJ.x, player.pos.z - TAJ.z) < 700, day = U.night.value < 0.5;
   // tourists by day only, and not during the midnight heist
   for (const T of AGLIFE.tourists){
-    const show = nearTaj && day; T.h.visible = show; if (!show) continue;
+    const show = day && (T.near ? near && Math.hypot(player.pos.x - T.near[0], player.pos.z - T.near[1]) < 500 : nearTaj); T.h.visible = show; if (!show) continue;
     if (T.pause > 0){ T.pause -= dt; animHuman(T.h, T.pause > 2 && T.pause < 3.5 ? 'wave' : 'idle', 0, dt, t); }
     else { const tg = T.pts[T.i], dx = tg.x - T.pos.x, dz = tg.z - T.pos.z, d = Math.hypot(dx, dz); if (d < 0.6){ T.i = (T.i + 1) % T.pts.length; if (Math.random() < 0.5) T.pause = 3 + Math.random()*6; } else { T.pos.x += dx/d*T.speed*dt; T.pos.z += dz/d*T.speed*dt; T.yaw = lerpAngle(T.yaw, Math.atan2(dx, dz), 1 - Math.exp(-6*dt)); } animHuman(T.h, 'walk', T.speed, dt, t); }
     T.pos.y = groundAtY(T.pos.x, T.pos.z, T.onPlinth ? 1e4 : T.pos.y + 1); T.h.position.copy(T.pos); T.h.rotation.set(0, T.yaw, 0); animFace(T.h, 'idle', dt, t);
@@ -4605,6 +4614,171 @@ function updateAgraLife(dt, t){
   // traffic on the Taj road
   for (const C of AGLIFE.cars){ const show = near && C.b.g.position.distanceTo(player.pos) < 600; C.s += C.dir*C.v*dt; const [x, z, a] = roadAt(AGLIFE.road, C.s), off = C.dir > 0 ? 2.2 : -2.2, nx = Math.cos(a), nz = -Math.sin(a); C.b.g.position.set(x + nx*off, groundAt(x, z) + 0.05, z + nz*off); C.b.g.rotation.y = C.dir > 0 ? a : a + Math.PI; C.b.g.visible = show || C.b.g.position.distanceTo(player.pos) < 600; for (const w of C.b.wheels || []) if (w.spin) w.spin.rotation.x += C.v*dt/(w.r || 0.3); }
   for (const B of AGLIFE.boats) B.b.position.y = 0.05 + Math.sin(t*0.9 + B.ph)*0.08;
+  updatePremShow(t); updateDiyas(dt);
+}
+
+/* ================= Vrindavan: Krishna's town on the Yamuna, upstream of Agra ================= */
+const KESHI = { lx: -4500 }; KESHI.yz = yamunaZ(KESHI.lx); KESHI.zw = KESHI.yz + 42; KESHI.zt = KESHI.zw + 31; KESHI.x = AG.x + KESHI.lx;
+const VRIN = { name: 'Vrindavan', x: AG.x + KESHI.lx, z: KESHI.zt + 450, r: 430, h: 8, lowrise: true, warm: true };
+VRIN.lx = VRIN.x - AG.x;
+const BIHARI = { x: VRIN.x - 60, z: VRIN.z + 40 }, NIDHI = { x: VRIN.x + 140, z: VRIN.z - 70 };
+VRIN.reserve = [[BIHARI.x, BIHARI.z, 62], [NIDHI.x, NIDHI.z, 70]];
+const CG4 = { city: VRIN, ox: VRIN.x - 500, oz: VRIN.z - 500, size: 1000, P: 110, road: 14, N: 256, cell: 1000/256, mask: null, trees: null, lamps: [], parking: null };
+CITIES.push(VRIN); GRIDS.push(CG4);
+const PREM = { x: AG.x - 4050, z: VRIN.z + 420, y: 8 }; const ISKCON = { x: AG.x - 5000, z: VRIN.z + 150, y: 8 };
+AROADS.push({ pts: [[-1350, 560], [-2300, -60], [-3300, -640], [-3900, -1050], [VRIN.lx + 250, VRIN.z + 345]], h: 8.5 }, { pts: [[-3900, -1050], [PREM.x - AG.x, PREM.z + 120]], h: 8 }, { pts: [[VRIN.lx - 420, VRIN.z + 150], [ISKCON.x - AG.x + 60, ISKCON.z]], h: 8 });
+function vrinFlats(lx, lz, h){
+  const dc = Math.hypot(lx - VRIN.lx, lz - VRIN.z); if (dc < VRIN.r + 300) h = lerp(VRIN.h, h, smoothstep(VRIN.r, VRIN.r + 300, dc));
+  for (const [cx, cz, hx, hz] of [[PREM.x - AG.x, PREM.z, 160, 125], [ISKCON.x - AG.x, ISKCON.z, 50, 45]]){ const ax = Math.max(0, Math.abs(lx - cx) - hx), az = Math.max(0, Math.abs(lz - cz) - hz), ad = Math.hypot(ax, az); if (ad < 50) h = lerp(8, h, smoothstep(0, 50, ad)); }
+  return h;
+}
+// Keshi Ghat: the riverbank becomes a flight of steps (the river is not carved here)
+const ghatZone = (lx, lz) => Math.abs(lx - KESHI.lx) < 150 && lz > KESHI.zw - 3;
+function ghatH(lx, lz, h){ if (lz >= KESHI.zt) return Math.max(h, 8); const t = clamp((lz - (KESHI.zw - 3))/(KESHI.zt - KESHI.zw + 3), 0, 1); return lerp(-1.2, 8, t); }
+const vrinNoVeg = (x, z) => Math.hypot(x - VRIN.x, z - VRIN.z) < VRIN.r + 60 || (Math.abs(x - PREM.x) < 175 && Math.abs(z - PREM.z) < 140) || (Math.abs(x - ISKCON.x) < 60 && Math.abs(z - ISKCON.z) < 55) || (Math.abs(x - KESHI.x) < 170 && z > KESHI.zw - 10 && z < KESHI.zt + 30);
+function vrinRegionName(x, z){
+  if (Math.abs(x - PREM.x) < 165 && Math.abs(z - PREM.z) < 130) return 'Prem Mandir';
+  if (Math.abs(x - ISKCON.x) < 55 && Math.abs(z - ISKCON.z) < 50) return 'ISKCON Krishna-Balaram Mandir';
+  if (Math.abs(x - KESHI.x) < 160 && z > KESHI.zw - 30 && z < KESHI.zt + 25) return 'Keshi Ghat';
+  if (Math.hypot(x - BIHARI.x, z - BIHARI.z) < 55) return 'Banke Bihari Mandir';
+  if (Math.hypot(x - NIDHI.x, z - NIDHI.z) < 55) return 'Nidhivan';
+  if (Math.hypot(x - VRIN.x, z - VRIN.z) < VRIN.r) return 'Vrindavan';
+  return null;
+}
+const VM = {};
+function initVrinMats(){
+  if (VM.carved) return; initAgraMats();
+  // carved white marble: niches, pilasters and floral reliefs drawn as soft shading
+  VM.carvedMap = canvasTex(512, 512, (g, W, Hh) => {
+    g.fillStyle = '#f8f5ef'; g.fillRect(0, 0, W, Hh);
+    for (let bx = 0; bx < 4; bx++){ const x0 = bx*128;
+      g.fillStyle = '#e6e0d6'; g.fillRect(x0 + 8, 40, 14, Hh - 60); g.fillRect(x0 + 106, 40, 14, Hh - 60);
+      archPath(g, x0 + 64, Hh - 40, 70, Hh*0.45, 70); g.fillStyle = '#d9d2c6'; g.fill(); archPath(g, x0 + 64, Hh - 40, 44, Hh*0.55, Hh*0.33); g.fillStyle = '#c8c0b2'; g.fill();
+      for (let k = 0; k < 6; k++){ g.strokeStyle = 'rgba(150,140,128,.45)'; g.lineWidth = 2; g.beginPath(); g.arc(x0 + 64, 26 + k*0, 9 + k*2, 0, Math.PI); g.stroke(); }
+    }
+    g.fillStyle = '#e9e3d9'; g.fillRect(0, 0, W, 22); g.fillRect(0, Hh - 30, W, 30);
+    g.strokeStyle = 'rgba(160,150,138,.5)'; for (let x = 0; x < W; x += 16){ g.beginPath(); g.arc(x + 8, 11, 6, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 8, Hh - 15, 6, 0, 7); g.stroke(); }
+  }, true);
+  VM.carved = std({ map: VM.carvedMap, roughness: 0.36, emissive: 0xffffff, emissiveIntensity: 0.05 });
+  VM.premLit = VM.carved.clone(); VM.premLit.map = VM.carvedMap;    // Prem Mandir's marble, which changes colour at night
+  VM.pink = std({ color: 0xd9967a, roughness: 0.8, map: detailTex });
+  VM.bihariFace = std({ roughness: 0.82, map: canvasTex(1024, 600, (g, W, Hh) => { g.fillStyle = '#d9967a'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#fbefe2'; g.lineWidth = 6; for (const [cx, w] of [[W/2, W*0.3], [W*0.18, W*0.18], [W*0.82, W*0.18]]){ archPath(g, cx, Hh, w, Hh*0.5, Hh*0.18); g.fillStyle = '#6e3a2a'; g.fill(); g.stroke(); } for (let i = 0; i < 9; i++){ g.fillStyle = '#b86d55'; g.fillRect(40 + i*110, 30, 70, 46); g.strokeStyle = '#fbefe2'; g.strokeRect(40 + i*110, 30, 70, 46); } }) });
+  VM.saffron = new THREE.MeshBasicMaterial({ color: 0xff8c1a, side: THREE.DoubleSide });
+  VM.ghat = std({ color: 0xa8573a, roughness: 0.85, map: detailTex });
+}
+function shikhara(parent, x, y, z, R, Hh, mat){
+  // a north-Indian temple tower: a ribbed, curving spire with an amalaka and a gilded kalash
+  const pts = []; for (let i = 0; i <= 12; i++){ const t = i/12; pts.push([R*(1 - 0.85*Math.pow(t, 1.6))*(1 + 0.04*Math.sin(t*40)), t*Hh]); }
+  agMesh(parent, lathe(pts, 16), mat, x, y, z, Math.PI/16);
+  agMesh(parent, new THREE.CylinderGeometry(R*0.28, R*0.28, R*0.16, 16), mat, x, y + Hh, z, 0, false);
+  agMesh(parent, lathe([[R*0.12, 0], [R*0.18, R*0.12], [R*0.06, R*0.3], [R*0.03, R*0.5], [0, R*0.62]], 12), AGM.gold, x, y + Hh + R*0.08, z, 0, false);
+  const f = agMesh(parent, new THREE.PlaneGeometry(R*0.6, R*0.4), VM.saffron, x + R*0.3, y + Hh + R*0.6, z, 0, false); return f;
+}
+function buildPremMandir(){
+  initVrinMats();
+  const g = new THREE.Group(), X = PREM.x, Z = PREM.z, Y = PREM.y;
+  // gardens: lawns, flower beds, fountains and a white boundary wall with a grand arched gate on the south
+  agMesh(g, new THREE.PlaneGeometry(320, 250), AGM.lawn, X, Y + 0.05, Z, 0, false).rotation.x = -Math.PI/2;
+  agMesh(g, new THREE.PlaneGeometry(14, 120), AGM.path, X, Y + 0.07, Z + 62, 0, false).rotation.x = -Math.PI/2;
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(1.2, 3, 250), VM.carved, X + s*160, Y + 1.5, Z); addBox(X + s*160 - 0.6, Z - 125, X + s*160 + 0.6, Z + 125, Y + 3, 'prem'); }
+  agMesh(g, new THREE.BoxGeometry(320, 3, 1.2), VM.carved, X, Y + 1.5, Z - 125); addBox(X - 160, Z - 125.6, X + 160, Z - 124.4, Y + 3, 'prem');
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(146, 3, 1.2), VM.carved, X + s*87, Y + 1.5, Z + 125); addBox(X + s*87 - 73, Z + 124.4, X + s*87 + 73, Z + 125.6, Y + 3, 'prem'); }
+  for (const s of [-1, 0, 1]){ const w = s ? 5 : 8; agMesh(g, new THREE.BoxGeometry(w + 3, 11, 3), VM.carved, X + s*9, Y + 5.5, Z + 125, 0); }
+  for (const s of [-1, 1]){ agMesh(g, new THREE.BoxGeometry(3, 14, 4), VM.carved, X + s*13.5, Y + 7, Z + 125); chhatri(g, X + s*13.5, Y + 14, Z + 125, 2, 2.6, VM.carved, VM.carved); addBox(X + s*13.5 - 1.5, Z + 123, X + s*13.5 + 1.5, Z + 127, Y + 14, 'prem'); }
+  chhatri(g, X, Y + 11, Z + 125, 3, 3, VM.carved, VM.carved);
+  const beds = [], jets = [];
+  for (const sx of [-1, 1]) for (const k of [0, 1, 2]){ beds.push([X + sx*(40 + k*36), Z + 70]); beds.push([X + sx*(40 + k*36), Z - 70]); }
+  for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) jets.push([X + sx*14, Z + 40 + i*9]);
+  const bi = new THREE.InstancedMesh(new THREE.CylinderGeometry(6, 6, 0.4, 20), std({ color: 0xffffff, roughness: 0.9 }), beds.length*3); let n = 0;
+  for (const [x, z] of beds) for (const [r, c] of [[6, 0xe0457b], [4.2, 0xf4a300], [2.2, 0x8e44ad]]){ _m4.compose(_p.set(x, Y + 0.2 + (6 - r)*0.04, z), _q.identity(), _s.set(r/6, 1, r/6)); bi.setMatrixAt(n, _m4); bi.setColorAt(n, _c.setHex(c)); n++; } scene.add(bi);
+  const jm = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.35, depthWrite: false }), jg = new THREE.ConeGeometry(0.06, 2.4, 6);
+  const ji = new THREE.InstancedMesh(jg, jm, jets.length); jets.forEach(([x, z], i) => { _m4.makeTranslation(x, Y + 1.2, z); ji.setMatrixAt(i, _m4); }); scene.add(ji);
+  for (const s of [-1, 1]) agMesh(g, new THREE.PlaneGeometry(4, 80), AGM.water, X + s*14, Y + 0.1, Z + 76, 0, false).rotation.x = -Math.PI/2;
+  // the temple: a stepped marble plinth, two pillared storeys, domes and chhatris
+  const L = VM.premLit, PW = 64, PD = 44, PH = 2;
+  for (let i = 0; i < 8; i++){ const w = PW + (8 - i)*1.4, d = PD + (8 - i)*1.4, top = (i + 1)*0.25; agMesh(g, new THREE.BoxGeometry(w, 0.25, d), L, X, Y + top - 0.125, Z, 0, false); addBox(X - w/2, Z - d/2, X + w/2, Z + d/2, Y + top, 'prem'); }
+  const F1 = Y + PH, W1 = 50, D1 = 30, H1 = 10;
+  agMesh(g, new THREE.BoxGeometry(W1 - 8, H1, D1 - 8), L, X, F1 + H1/2, Z); addBox(X - W1/2 + 4, Z - D1/2 + 4, X + W1/2 - 4, Z + D1/2 - 4, F1 + H1, 'prem');
+  const pil = lathe([[0.7, 0], [0.75, 0.4], [0.55, 0.6], [0.5, 4], [0.62, 4.4], [0.48, 4.8], [0.5, 8.4], [0.8, 9], [0.95, 9.6], [0.95, 10], [0, 10]], 12);
+  const pp = []; for (let x = -W1/2; x <= W1/2 + 0.1; x += 3.57) for (const s of [-1, 1]) pp.push([x, s*D1/2]); for (let z = -D1/2 + 3.75; z < D1/2 - 0.1; z += 3.75) for (const s of [-1, 1]) pp.push([s*W1/2, z]);
+  const pi = new THREE.InstancedMesh(pil, L, pp.length); pp.forEach(([x, z], i) => { _m4.makeTranslation(X + x, F1, Z + z); pi.setMatrixAt(i, _m4); }); pi.castShadow = true; scene.add(pi);
+  agMesh(g, new THREE.BoxGeometry(W1 + 3, 1.4, D1 + 3), L, X, F1 + H1 + 0.7, Z);
+  const F2 = F1 + H1 + 1.4, W2 = 36, D2 = 20, H2 = 8;
+  agMesh(g, new THREE.BoxGeometry(W2 - 6, H2, D2 - 6), L, X, F2 + H2/2, Z);
+  const pp2 = []; for (let x = -W2/2; x <= W2/2 + 0.1; x += 3.6) for (const s of [-1, 1]) pp2.push([x, s*D2/2]); for (let z = -D2/2 + 3.33; z < D2/2 - 0.1; z += 3.33) for (const s of [-1, 1]) pp2.push([s*W2/2, z]);
+  const pi2 = new THREE.InstancedMesh(pil, L, pp2.length); pp2.forEach(([x, z], i) => { _m4.compose(_p.set(X + x, F2, Z + z), _q.identity(), _s.set(0.85, 0.8, 0.85)); pi2.setMatrixAt(i, _m4); }); pi2.castShadow = true; scene.add(pi2);
+  agMesh(g, new THREE.BoxGeometry(W2 + 2.5, 1.2, D2 + 2.5), L, X, F2 + H2 + 0.6, Z);
+  const R0 = F2 + H2 + 1.2;
+  agMesh(g, new THREE.CylinderGeometry(7.6, 8, 4, 24), L, X, R0 + 2, Z); agMesh(g, ONION(7.8, 12), L, X, R0 + 4, Z);
+  agMesh(g, lathe([[1, 0], [1.8, 0.6], [1.1, 1.4], [0.4, 2], [0.6, 3], [0.2, 4.4], [0, 5.4]], 16), AGM.gold, X, R0 + 15.8, Z, 0, false);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]){ agMesh(g, new THREE.CylinderGeometry(3, 3.2, 2.4, 16), L, X + sx*13, R0 + 1.2, Z + sz*6); agMesh(g, ONION(3, 5), L, X + sx*13, R0 + 2.4, Z + sz*6); agMesh(g, new THREE.ConeGeometry(0.2, 2, 8), AGM.gold, X + sx*13, R0 + 8.2, Z + sz*6, 0, false); }
+  for (let x = -W1/2 + 3; x <= W1/2 - 3; x += 7) for (const s of [-1, 1]) chhatri(g, X + x, F1 + H1 + 1.4, Z + s*(D1/2 + 0.5), 1.4, 1.8, L, L);
+  for (const s of [-1, 1]) chhatri(g, X + s*(W1/2 + 0.5), F1 + H1 + 1.4, Z, 1.6, 2, L, L);
+  // the glowing nameboard and a Govardhan hill tableau in the garden
+  const hill = agMesh(g, new THREE.DodecahedronGeometry(9, 1), std({ color: 0x8a7a5a, roughness: 1, map: detailTex }), X - 95, Y + 2, Z - 40); hill.scale.set(1, 0.55, 0.8);
+  scene.add(g); mergeStatic(g, null);
+  PREM.lit = L;
+}
+function buildVrindavanTemples(){
+  initVrinMats();
+  // Banke Bihari: a sandstone façade in Rajasthani style on a crowded square in the old town
+  const g = new THREE.Group(), BX = BIHARI.x, BZ = BIHARI.z, BY = 8;
+  agMesh(g, new THREE.PlaneGeometry(110, 110), AGM.path, BX, BY + 0.07, BZ, 0, false).rotation.x = -Math.PI/2;
+  agMesh(g, new THREE.BoxGeometry(34, 13, 22), [VM.pink, VM.pink, VM.pink, VM.pink, VM.bihariFace, VM.pink], BX, BY + 6.5, BZ - 20); addBox(BX - 17, BZ - 31, BX + 17, BZ - 9, BY + 13, 'bihari');
+  for (const dx of [-12, 0, 12]) chhatri(g, BX + dx, BY + 13, BZ - 12, dx ? 2.2 : 3, 3, VM.pink, AGM.white);
+  shikhara(g, BX, BY + 13, BZ - 24, 5, 12, VM.pink);
+  for (let i = 0; i < 9; i++){ const f = agMesh(g, new THREE.PlaneGeometry(1.2, 0.6), VM.saffron, BX - 16 + i*4, BY + 12.6, BZ - 8.8, 0, false); }
+  scene.add(g); mergeStatic(g);
+  // ISKCON Krishna-Balaram Mandir: white, three shikharas
+  const ig = new THREE.Group(), IX = ISKCON.x, IZ = ISKCON.z, IY = ISKCON.y;
+  agMesh(ig, new THREE.PlaneGeometry(100, 90), AGM.white, IX, IY + 0.06, IZ, 0, false).rotation.x = -Math.PI/2;
+  agMesh(ig, new THREE.BoxGeometry(44, 9, 22), VM.carved, IX, IY + 4.5, IZ - 15); addBox(IX - 22, IZ - 26, IX + 22, IZ - 4, IY + 9, 'iskcon');
+  for (const dx of [-14, 0, 14]) shikhara(ig, IX + dx, IY + 9, IZ - 15, dx ? 4.2 : 5.4, dx ? 15 : 20, VM.carved);
+  for (let x = -21; x <= 21; x += 3.5) agMesh(ig, new THREE.CylinderGeometry(0.4, 0.45, 6, 10), VM.carved, IX + x, IY + 3, IZ - 3.5, 0, false);
+  agMesh(ig, new THREE.BoxGeometry(46, 0.8, 5), VM.carved, IX, IY + 6.4, IZ - 3.5);
+  scene.add(ig); mergeStatic(ig);
+  // Keshi Ghat: sandstone steps to the water, a row of chhatri pavilions above
+  const kg = new THREE.Group(), KX = KESHI.x;
+  const steps = 37, z0 = KESHI.zw - 3, z1 = KESHI.zt;
+  for (let i = 0; i < steps; i++){ const t = i/(steps - 1), y = lerp(-1.2, 8, t), zf = lerp(z0, z1, t); agMesh(kg, new THREE.BoxGeometry(280, 0.26, (z1 - zf) + 0.9), VM.ghat, KX, y - 0.13, (zf + z1)/2, 0, false); addBox(KX - 140, zf, KX + 140, z1, y, 'ghat'); }
+  agMesh(kg, new THREE.BoxGeometry(280, 0.25, 26), VM.ghat, KX, 8.12, z1 + 13, 0, false);
+  for (let i = 0; i < 7; i++){ const px = KX - 120 + i*40, big = i === 3; const w = big ? 18 : 13, h = big ? 16 : 12;
+    agMesh(kg, new THREE.BoxGeometry(w, h, 9), [VM.ghat, VM.ghat, VM.ghat, VM.ghat, AGM.sandFace, AGM.sandFace], px, 8 + h/2, z1 + 21); addBox(px - w/2, z1 + 16.5, px + w/2, z1 + 25.5, 8 + h, 'ghat');
+    for (const s of [-1, 1]) chhatri(kg, px + s*(w/2 - 2), 8 + h, z1 + 21, 2.2, 2.8, VM.ghat, VM.ghat); chhatri(kg, px, 8 + h, z1 + 21, big ? 4.2 : 3, 3.6, VM.ghat, VM.ghat); }
+  for (let i = 0; i < 6; i++){ const px = KX - 100 + i*40; agMesh(kg, new THREE.BoxGeometry(24, 1.2, 1), VM.ghat, px, 8.85, z1 + 1.2, 0, false); }
+  scene.add(kg); mergeStatic(kg);
+  // Nidhivan: a walled grove of low, twisted tulsi trees around the little Rang Mahal
+  const ng = new THREE.Group(), NX = NIDHI.x, NZ = NIDHI.z, NY = 8;
+  for (const [w, d, x, z] of [[100, 1, 0, -45], [100, 1, 0, 45], [1, 90, -50, 0], [1, 38, 50, -26], [1, 38, 50, 26]]){ agMesh(ng, new THREE.BoxGeometry(w, 3.2, d), VM.pink, NX + x, NY + 1.6, NZ + z); addBox(NX + x - w/2, NZ + z - d/2, NX + x + w/2, NZ + z + d/2, NY + 3.2, 'nidhi'); }
+  agMesh(ng, new THREE.PlaneGeometry(98, 88), std({ color: 0x5a4a32, roughness: 1, map: detailTex }), NX, NY + 0.06, NZ, 0, false).rotation.x = -Math.PI/2;
+  agMesh(ng, new THREE.BoxGeometry(8, 4.5, 6), VM.pink, NX - 10, NY + 2.25, NZ - 15); chhatri(ng, NX - 10, NY + 4.5, NZ - 15, 2.2, 2.4, VM.pink, AGM.white); addBox(NX - 14, NZ - 18, NX - 6, NZ - 12, NY + 4.5, 'nidhi');
+  scene.add(ng); mergeStatic(ng);
+  // twisted, hollow-trunked trees bending low over the paths
+  const tr = []; const rr = rng(77); for (let i = 0; i < 90; i++){ const x = NX + (rr() - 0.5)*92, z = NZ + (rr() - 0.5)*82; if (Math.hypot(x - NX + 10, z - NZ + 15) < 7 || Math.abs(x - (NX + 50)) < 6 && Math.abs(z - NZ) < 8) continue; tr.push([x, z, rr()*6.28, 0.8 + rr()*0.6]); }
+  const tg = new THREE.CylinderGeometry(0.12, 0.28, 2.6, 6, 4); { const p = tg.attributes.position; for (let i = 0; i < p.count; i++){ const y = p.getY(i) + 1.3; p.setX(i, p.getX(i) + Math.sin(y*1.4)*0.45); p.setZ(i, p.getZ(i) + Math.cos(y*1.1)*0.3); } tg.translate(0, 1.3, 0); tg.computeVertexNormals(); }
+  const cg = new THREE.IcosahedronGeometry(1.5, 1); cg.scale(1.4, 0.55, 1.2); cg.translate(0.6, 2.7, 0);
+  const ti = new THREE.InstancedMesh(tg, std({ color: 0x4a3a28, roughness: 1 }), tr.length), ci = new THREE.InstancedMesh(cg, std({ color: 0x3f5a2a, roughness: 1, flatShading: true }), tr.length);
+  tr.forEach(([x, z, a, s], i) => { _q.setFromAxisAngle(_p.set(0, 1, 0), a); _m4.compose(_p.set(x, NY, z), _q, _s.set(s, s, s)); ti.setMatrixAt(i, _m4); ci.setMatrixAt(i, _m4); }); ti.castShadow = ci.castShadow = true; scene.add(ti); scene.add(ci);
+  NIDHI.trees = tr.slice(0, 5).map(([x, z]) => [x, z]);
+}
+function buildVrindavan(){ try { buildPremMandir(); } catch (e){ console.warn('Prem Mandir:', e); } try { buildVrindavanTemples(); } catch (e){ console.warn('Vrindavan temples:', e); } try { initVrinLife(); } catch (e){ console.warn('Vrindavan life:', e); } }
+// pilgrims at Banke Bihari and Prem Mandir; extra monkeys in the lanes; Prem Mandir's colour show at night
+function initVrinLife(){
+  const rr = rng(908);
+  const spots = [[BIHARI.x, BIHARI.z + 5, 34], [PREM.x, PREM.z + 70, 60], [PREM.x, PREM.z - 60, 70], [KESHI.x, KESHI.zt + 12, 110]];
+  for (let i = 0; i < 24; i++){
+    const [cx, cz, R] = spots[i % spots.length], fem = rr() < 0.55, sari = fem && rr() < 0.75;
+    const h = makeHuman(fem ? { female: true, sari, skin: pick(SKINS, rr), top: pick([0xf28c28, 0xf4e1c1, 0xe0457b, 0xf9a825, 0xfafafa, 0xc0392b], rr), bottom: pick([0xf4e1c1, 0xfafafa, 0xf28c28], rr), bindi: true } : { skin: pick(SKINS, rr), hair: pick([...HAIRS, 0xd8d4cc], rr), top: pick([0xf28c28, 0xfafafa, 0xf4e1c1, 0xf9a825], rr), bottom: pick([0xfafafa, 0xf4e1c1], rr), sleeve: 'long' });
+    scene.add(h); const pts = []; for (let k = 0; k < 4; k++){ const a = k/4*Math.PI*2 + rr(); pts.push(V3(cx + Math.cos(a)*R*(0.4 + rr()*0.6), 0, cz + Math.sin(a)*R*(0.3 + rr()*0.5))); }
+    AGLIFE.tourists.push({ h, pts, i: 0, pos: pts[0].clone(), yaw: 0, speed: 0.8 + rr()*0.4, pause: rr()*6, near: [cx, cz] });
+  }
+  for (let i = 0; i < 14; i++){ const g = monkeyMesh(); scene.add(g); const home = i < 6 ? [BIHARI.x, BIHARI.z] : i < 11 ? [NIDHI.x, NIDHI.z + 52] : [KESHI.x, KESHI.zt + 15]; AGLIFE.monkeys.push({ g, home, pos: V3(home[0] + (Math.random() - 0.5)*20, 0, home[1] + (Math.random() - 0.5)*20), tgt: null, t: Math.random()*4, hop: 0 }); }
+}
+function updatePremShow(t){
+  const L = PREM.lit; if (!L) return; const n = U.night.value;
+  if (n < 0.2){ L.emissive.setRGB(1, 1, 1); L.emissiveIntensity = 0.05; return; }
+  // the evening light show: the marble washes slowly through pink, blue, green, gold and violet
+  const hue = (t*0.035) % 1; L.emissive.setHSL(hue, 0.8, 0.5); L.emissiveIntensity = 0.06 + n*0.24;
 }
 
 /* ================= story: The Navratna Map ================= */
@@ -4834,6 +5008,7 @@ function cleanupMission(){
   if (STORY.bike){ STORY.bike.g.visible = false; }
   if (STORY.crates) for (const c of STORY.crates) c.visible = false;
   STORY.dlg.length = 0; STORY.dlgCur = null; $('#dlg').hidden = true;
+  setGlasses(true); if (STORY.monkeyMesh){ scene.remove(STORY.monkeyMesh); STORY.monkeyMesh = null; }
   placeCast();
 }
 function checkpoint(n){ if (STORY.cur) STORY.cur.cp = n; }
@@ -5031,7 +5206,7 @@ function drawNavMap(cv, opts = {}){
   const pts = CHAPTERS.filter(c => c.ll).map((c, i) => ({ c, xy: P(c.ll), i }));
   g.setLineDash([6, 6]); g.strokeStyle = 'rgba(150,30,20,0.55)'; g.lineWidth = 2; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p.xy) : g.moveTo(...p.xy)); g.stroke(); g.setLineDash([]);
   for (const p of pts){
-    const unlocked = (p.c.n === 'Chapter 1' && STORY.done.has('p5')) || (p.c.n === 'Chapter 2' && STORY.done.has('a4')), fin = p.c.n === 'Finale';
+    const unlocked = (p.c.n === 'Chapter 1' && STORY.done.has('p5')) || (p.c.n === 'Chapter 2' && STORY.done.has('a4')) || (p.c.n === 'Chapter 3' && STORY.done.has('v4')), fin = p.c.n === 'Finale';
     g.fillStyle = fin ? '#1d3a5f' : unlocked ? '#c0392b' : '#8a6a3a'; g.beginPath(); g.arc(p.xy[0], p.xy[1], unlocked ? 9 : 6, 0, 7); g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 2; g.stroke();
     g.fillStyle = '#3a2410'; g.fillText(p.c.where.split(/[,&(]/)[0].trim(), p.xy[0], p.xy[1] - 12);
   }
@@ -5049,7 +5224,7 @@ function toggleJournal(){
   const ul = $('#jmissions'); ul.innerHTML = '';
   for (const M of MISSIONS){ const li = document.createElement('li'); li.className = STORY.done.has(M.id) ? 'done' : isAvail(M) ? 'next' : 'locked'; const b = document.createElement('b'); b.textContent = M.title; const s = document.createElement('span'); s.textContent = STORY.done.has(M.id) ? ' · passed' : isAvail(M) ? ' · next' : ''; const d = document.createElement('small'); d.textContent = M.blurb; li.append(b, s, d); ul.append(li); }
   const cl = $('#jchapters'); cl.innerHTML = '';
-  for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) || (c.n === 'Chapter 2' && STORY.done.has('a4')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
+  for (const c of CHAPTERS){ const li = document.createElement('li'); li.className = c.open || (c.n === 'Chapter 1' && STORY.done.has('p5')) || (c.n === 'Chapter 2' && STORY.done.has('a4')) || (c.n === 'Chapter 3' && STORY.done.has('v4')) ? 'open' : 'locked'; li.textContent = `${c.n} · ${c.t}: ${c.where}${c.gem ? ' · ' + c.gem : ''}`; cl.append(li); }
   const tv = $('#jtravel'); tv.innerHTML = ''; if (STORY.done.has('p5') && !STORY.cur){ for (const [k, label] of [['konkan', 'Travel home to Sagar Nagar'], ['agra', 'Travel to Agra']]){ if ((k === 'agra') === MAP_REGION.inAgra) continue; const b = document.createElement('button'); b.className = 'hudbtn'; b.textContent = label; b.onclick = () => { j.hidden = true; travelTo(k); }; tv.append(b); } }
   drawNavMap($('#jmap')); j.hidden = false;
 }
@@ -5087,7 +5262,8 @@ function placeCast(){
   if (n && n.id === 'p4') spawnNpc('pinky', STALL[0] + 2, STALL[1] - 2, Math.PI); else if (!STORY.cur) hideNpc('pinky');
   if (!n || n.id !== 'p2') hideNpc('chacha');
   hideNpc('shanti'); hideNpc('meera');
-  if (n && (n.id === 'a2' || n.id === 'a4')) spawnNpc('rafiq', GUEST.x, GUEST.z - 8, Math.PI); else if (n && n.id === 'a3' && AFORT.gate) spawnNpc('rafiq', AFORT.gate[0] + 3, AFORT.gate[1] + 4, Math.PI); else if (!STORY.cur) hideNpc('rafiq');
+  if (n && n.id === 'v2'){ spawnNpc('goswami', BIHARI.x - 4, BIHARI.z - 6, 0); spawnNpc('murli', BIHARI.x + 8, BIHARI.z - 4, -Math.PI/2); } else if (n && n.id === 'v3'){ spawnNpc('murli', BIHARI.x + 8, BIHARI.z - 4, -Math.PI/2); hideNpc('goswami'); } else if (n && n.id === 'v4'){ spawnNpc('murli', PREM.x, PREM.z - 118, Math.PI); hideNpc('goswami'); } else if (!STORY.cur){ hideNpc('murli'); hideNpc('goswami'); }
+  if (n && (n.id === 'a2' || n.id === 'a4' || n.id === 'v1')) spawnNpc('rafiq', GUEST.x, GUEST.z - 8, Math.PI); else if (n && n.id === 'a3' && AFORT.gate) spawnNpc('rafiq', AFORT.gate[0] + 3, AFORT.gate[1] + 4, Math.PI); else if (!STORY.cur) hideNpc('rafiq');
 }
 function storyKey(){
   if (STORY.closeNav){ STORY.closeNav(); return; }
@@ -5122,12 +5298,12 @@ function updateStory(dt, t){
 function initStory(){
   try { buildHome(); } catch (e){ console.warn('Home did not build:', e); }
   if (STORY.money != null) { player.money = STORY.money; updateWallet(); }
-  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z }, { n: 'Taj Mahal', x: TAJ.x, z: TAJ.z + 470 }, { n: 'Agra Fort', x: AFORT.x, z: AFORT.z + AFORT.r + 60 }, { n: 'Agra', x: AGRA.x, z: AGRA.z }, { n: 'Agra Cantt', x: ACANTT.x, z: ACANTT.z - 20 }, { n: 'Taj Ganj', x: GUEST.x, z: GUEST.z - 30 });
+  PLACES.push({ n: 'Rao Niwas (home)', x: HOME.x, z: HOME.z }, { n: 'Taj Mahal', x: TAJ.x, z: TAJ.z + 470 }, { n: 'Agra Fort', x: AFORT.x, z: AFORT.z + AFORT.r + 60 }, { n: 'Agra', x: AGRA.x, z: AGRA.z }, { n: 'Agra Cantt', x: ACANTT.x, z: ACANTT.z - 20 }, { n: 'Taj Ganj', x: GUEST.x, z: GUEST.z - 30 }, { n: 'Vrindavan', x: VRIN.x, z: VRIN.z + 80 }, { n: 'Prem Mandir', x: PREM.x, z: PREM.z + 140 }, { n: 'Keshi Ghat', x: KESHI.x, z: KESHI.zt + 10 }, { n: 'ISKCON', x: ISKCON.x, z: ISKCON.z + 50 });
   placeCast(); STORY.ready = true;
 }
 function storyBegin(){
   if (!STORY.done.size && !STORY.cur){ banner('PROLOGUE', 'Monsoon Morning', 3400, 'start'); setTimeout(() => startMission(MISSIONS[0]), 1800); }
-  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Chapter 1 complete', n && n.giver === 'travel' ? 'Go to Sagar Nagar East bus stand (blue marker) and press E to take the train to Agra.' : n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 2, Vrindavan, opens in the next update. O opens the journal.', 5200); }
+  else { const n = nextMission(); toast(n ? `Next mission: ${n.title}` : 'Chapter 2 complete', n && n.giver === 'travel' ? 'Go to Sagar Nagar East bus stand (blue marker) and press E to take the train to Agra.' : n ? 'Look for the blue marker. O opens the story journal.' : 'Chapter 3, Jaipur, opens in the next update. O opens the journal.', 5200); }
 }
 
 // ---------- Chapter 1: The Moonlit Tomb (Agra) ----------
@@ -5249,6 +5425,115 @@ async function missionA4(cp){
 }
 function markMesh(x, z, y){ const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), std({ color: 0xffd66b, emissive: 0xffb21a, emissiveIntensity: 1.2 })); m.userData.y0 = (y ?? groundAtY(x, z, 1e4)) + 0.9; m.position.set(x, m.userData.y0, z); scene.add(m); return m; }
 
+// ---------- Chapter 2: Flutes of Braj (Vrindavan) ----------
+CAST.murli = { name: 'Murli', look: { hero: true, noCap: true, noGlasses: true, noPack: true, skin: 0xa86f4c, hair: 0x15100e, top: 0xf28c28, bottom: 0xf3ead6, shoes: 0x7a5236 }, voice: 'glassy' };
+CAST.goswami = { name: 'Goswami-ji', look: { skin: 0x9c6a48, hair: 0xd8d4cc, top: 0xf3a23a, bottom: 0xf3ead6, sleeve: 'long', shoes: 0x7a5236 }, voice: 'rounded' };
+MISSIONS.push(
+  { id: 'v1', ch: 'Chapter 2', title: 'Road to Braj', giver: 'rafiq', after: 'a4', reward: 1000, blurb: 'Rafiq drives you up the Yamuna to Vrindavan. Meet Murli at Keshi Ghat and find Goswami-ji at Banke Bihari.', run: missionV1 },
+  { id: 'v2', ch: 'Chapter 2', title: 'Monkey Business', giver: 'goswami', after: 'v1', reward: 1200, blurb: 'A Vrindavan monkey snatches your glasses. Chase it through the lanes and get them back.', run: missionV2 },
+  { id: 'v3', ch: 'Chapter 2', title: 'Lights of Prem Mandir', giver: 'murli', after: 'v2', reward: 1800, blurb: 'Malhotra\'s men are hunting you in the light-show crowd at Prem Mandir. Slip past them to Murli.', run: missionV3 },
+  { id: 'v4', ch: 'Chapter 2', title: 'Raas in Nidhivan', giver: 'murli', after: 'v3', reward: 3500, blurb: 'Float a diya at the Keshi Ghat aarti, then enter Nidhivan at midnight to find the emerald, and escape by boat.', run: missionV4 }
+);
+function setGlasses(on){ if (!player.obj) return; player.obj.traverse(m => { if (m.isMesh && m.material && /^M_Glasses/.test(m.material.name)){ m.visible = on; m.userData.baseVis = on; } }); }
+async function missionV1(){
+  await sayLines([['Rafiq Bhai', '"Where the flute still plays among a thousand lamps." Flute means Krishna, beta. Krishna means Vrindavan.'], ['Rafiq Bhai', 'Come, I will drive you up the Yamuna. My cousin\'s boy Murli rows a boat at Keshi Ghat. He knows every lane.']]);
+  banner('CHAPTER 2', 'Flutes of Braj · Vrindavan', 3600, 'start');
+  await fadeTo(() => { setClock(9); tpTo(KESHI.x + 10, KESHI.zt + 8); }, 'An hour up the Yamuna, the temple bells of Vrindavan…');
+  spawnNpc('murli', KESHI.x + 14, KESHI.zt + 6, -Math.PI/2);
+  await talkTo('murli', 'Talk to Murli on the ghat');
+  await sayLines([['Murli', 'Radhe Radhe! You are Kabir? Rafiq chacha said you are looking for a flute.', 'He twirls a bamboo flute in his fingers.'], ['Kabir', 'And a thousand lamps. My Dadaji left the riddle.'], ['Murli', 'Then you need Goswami-ji at Banke Bihari. He knows every old story in Braj. Follow me, and hold on to your glasses. The monkeys here are thieves!']]);
+  const M = STORY.npcs.murli, route = [[KESHI.x + 14, KESHI.zt + 30], [KESHI.x + 14, BIHARI.z - 60], [BIHARI.x + 8, BIHARI.z - 4]];
+  M.run = 3.2; walkTo(M, route, true);
+  await waitFor(dt => { waypoint(M.pos.x, M.pos.z, 'Murli'); objective(pDist(M.pos.x, M.pos.z) > 40 ? 'Keep up with Murli!' : 'Follow Murli through the lanes to Banke Bihari'); failIf(pDist(M.pos.x, M.pos.z) > 120, 'You lost Murli in the lanes.'); return !M.path || !M.path.length; });
+  waypoint(null);
+  spawnNpc('goswami', BIHARI.x - 4, BIHARI.z - 6, 0);
+  await talkTo('goswami', 'Talk to Goswami-ji at the temple steps');
+  await sayLines([['Goswami-ji', 'Ramnath Rao\'s grandson! He sat on these very steps, two winters ago, asking the same question.'], ['Goswami-ji', 'The flute still plays in Nidhivan, they say. Every night Krishna dances there, and no one may stay to watch.'],
+    ['Goswami-ji', 'And the thousand lamps are the evening aarti at Keshi Ghat, when the river fills with diyas.'], ['Kabir', 'So the riddle points to both.'], ['Goswami-ji', 'Your grandfather said the same. Then a man in a white suit came asking for him. Be careful, child.']]);
+}
+async function missionV2(cp){
+  setClock(11);
+  const mk = monkeyMesh(); scene.add(mk); const gl = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 12), std({ color: 0x9a7650 })); gl.position.set(0, 0.62, 0.3); mk.add(gl);
+  const pos = V3(player.pos.x + 1.5, 0, player.pos.z + 1); setGlasses(false); STORY.flash = 0.3;
+  await sayLines([['Kabir', 'Hey! My glasses!', 'A monkey leaps from the temple railing, snatches them and bolts.'], ['Murli', 'Ha! Classic Vrindavan. Chase him, he will drop them if you corner him!']]);
+  const pts = []; for (let i = 0; i < 9; i++){ const a = i*1.9; pts.push([BIHARI.x + Math.cos(a)*(70 + (i % 3)*40), BIHARI.z + Math.sin(a)*(55 + (i % 2)*35)]); }
+  let pi = 0, close = 0, far = 0; const MK = { pos }; STORY.monkeyMesh = mk;
+  try {
+    await waitFor(dt => {
+      const d = Math.hypot(player.pos.x - MK.pos.x, player.pos.z - MK.pos.z);
+      const tg = pts[pi % pts.length], dx = tg[0] - MK.pos.x, dz = tg[1] - MK.pos.z, dd = Math.hypot(dx, dz);
+      const sp = d < 6 ? 6.2 : d > 40 ? 2.5 : 4.6; if (dd < 1.5) pi++; else { MK.pos.x += dx/dd*sp*dt; MK.pos.z += dz/dd*sp*dt; mk.rotation.y = Math.atan2(dx, dz); }
+      MK.pos.y = groundAtY(MK.pos.x, MK.pos.z, MK.pos.y + 1) + Math.abs(Math.sin(performance.now()/70))*0.2; mk.position.copy(MK.pos);
+      waypoint(MK.pos.x, MK.pos.z, 'monkey'); objective(`Catch the monkey: get right next to it (${Math.round(d)} m)`);
+      close = d < 2.6 ? close + dt : Math.max(0, close - dt); far = d > 90 ? far + dt : 0; failIf(far > 8, 'The monkey vanished over the rooftops.');
+      return close > 1;
+    });
+  } finally { waypoint(null); if (!STORY.v2ok) {} }
+  gl.visible = false; setGlasses(true); const mx = MK.pos.x, mz = MK.pos.z;
+  await sayLines([['Kabir', 'Got them! Thanks, buddy. Now shoo.'], ['Kabir', 'Wait… over there, outside the sweet shop. Red shirt. Bunty! And two men in white kurtas.', 'They are pointing at a phone. A photo of Kabir.'], ['Murli', 'They are looking for you. Tonight is the light show at Prem Mandir, thousands of people. They will try there.']]);
+  void mx; void mz;
+}
+async function missionV3(cp){
+  if (cp < 1){
+    await sayLines([['Murli', 'The aarti starts at Keshi Ghat after the light show. To get there we cross Prem Mandir\'s garden. Bunty\'s men are inside.'], ['Murli', 'I will wait at the north gate. Stay in the crowd, keep away from them.']]);
+    await fadeTo(() => { setClock(19.4); tpTo(PREM.x, PREM.z + 132); }, 'Evening. Prem Mandir lights up for the night…');
+    checkpoint(1);
+  } else { setClock(19.4); tpTo(PREM.x, PREM.z + 132); }
+  STORY.blockers = [[PREM.x - 33, PREM.z - 23, PREM.x + 33, PREM.z + 23], [PREM.x - 104, PREM.z - 48, PREM.x - 86, PREM.z - 32]];
+  STORY.guards = [guardAt('guard0', [[PREM.x - 70, PREM.z + 70], [PREM.x + 70, PREM.z + 70]]), guardAt('guard1', [[PREM.x + 60, PREM.z - 40], [PREM.x + 60, PREM.z + 40]]), guardAt('guard2', [[PREM.x - 60, PREM.z + 40], [PREM.x - 60, PREM.z - 40]]), guardAt('guard3', [[PREM.x - 60, PREM.z - 80], [PREM.x + 60, PREM.z - 80]])];
+  for (const G of STORY.guards){ if (G.torch) G.torch.visible = false; }
+  spawnNpc('murli', PREM.x, PREM.z - 118, Math.PI);
+  objective('Cross the garden to Murli at the north gate without Malhotra\'s men seeing you');
+  waypoint(PREM.x, PREM.z - 116, 'Murli'); objective('Reach Murli at the north gate. Stay out of their sight');
+  await waitFor(() => { failIf(STORY.spotted, 'Malhotra\'s men spotted you in the crowd.'); return pDist(PREM.x, PREM.z - 116) < 4; }); waypoint(null);
+  STORY.guards = null; STORY.blockers = null; for (const k of ['guard0', 'guard1', 'guard2', 'guard3']) hideNpc(k);
+  await sayLines([['Murli', 'Wah! Like a shadow. Now, the aarti. Come.']]);
+}
+async function missionV4(cp){
+  if (cp < 1){
+    await fadeTo(() => { setClock(20.2); tpTo(KESHI.x, KESHI.zt + 4); spawnNpc('murli', KESHI.x + 4, KESHI.zt + 2, -Math.PI/2); spawnNpc('goswami', KESHI.x - 6, KESHI.zt + 3, -Math.PI/2); }, 'The evening aarti at Keshi Ghat…');
+    await sayLines([['Goswami-ji', 'Take a diya, child. Set it on the water and ask the river.']]);
+    await useAt(KESHI.x, KESHI.zw + 1, 2.4, '<kbd>E</kbd>Float a diya on the Yamuna', 'Walk down the ghat steps and float a diya');
+    showDiyas();
+    await sayLines([['Kabir', 'The lamps drift together… they all turn towards the old town. Towards Nidhivan.'], ['Goswami-ji', 'Your grandfather floated his lamp here too. Then he said: "the tulsi that never sleeps keeps the green stone." I never understood him.'], ['Murli', 'Nidhivan\'s trees are tulsi! But no one goes in at night. No one.'], ['Kabir', 'Then that is exactly where it is hidden.']]);
+    checkpoint(1);
+  }
+  await fadeTo(() => { setClock(23.7); tpTo(NIDHI.x + 60, NIDHI.z); spawnNpc('murli', NIDHI.x + 62, NIDHI.z + 3, -Math.PI/2); }, 'Midnight. The gates of Nidhivan are shut…');
+  STORY.blockers = [[NIDHI.x - 14, NIDHI.z - 18, NIDHI.x - 6, NIDHI.z - 12]];
+  STORY.guards = [guardAt('guard0', [[NIDHI.x - 40, NIDHI.z + 30], [NIDHI.x + 30, NIDHI.z + 30]]), guardAt('guard1', [[NIDHI.x - 35, NIDHI.z - 35], [NIDHI.x - 35, NIDHI.z + 20]])];
+  const trees = NIDHI.trees, right = 3;
+  STORY.items = trees.map(([x, z]) => ({ x, z, mesh: markMesh(x, z) }));
+  objective('Search the old tulsi trees for the one that never sleeps');
+  await waitFor(() => {
+    failIf(STORY.spotted, 'Malhotra\'s men saw you in the grove.');
+    let near = -1; trees.forEach(([x, z], i) => { if (STORY.items[i].mesh.visible && pDist(x, z) < 2.4) near = i; });
+    const dr = pDist(trees[right][0], trees[right][1]); objective(dr < 12 ? 'The flute sounds very close now…' : dr < 30 ? 'Somewhere nearby, a faint flute…' : 'Search the old tulsi trees. Listen for the flute');
+    STORY.promptReq = near >= 0 ? '<kbd>E</kbd>Search the hollow trunk' : '';
+    if (near >= 0 && STORY.keyE){ STORY.keyE = false; if (near === right) return true; STORY.items[near].mesh.visible = false; toast('Only roots and dry leaves', 'Not this one.', 1400); }
+    return false;
+  });
+  STORY.promptReq = ''; for (const it of STORY.items) it.mesh.visible = false; STORY.items = null; STORY.flash = 0.5;
+  await sayLines([['Kabir', 'Inside the roots, wrapped in a temple cloth… a green stone glowing like a leaf in the sun. Panna. The emerald.'], ['Murli', 'Kabir… torches. At the gate!']]);
+  checkpoint(2);
+  for (const G of STORY.guards){ G.chase = true; G.run = 4.8; }
+  const boat = new Vehicle('boat', KESHI.x + 30, KESHI.yz + 18, Math.PI/2); STORY.boat = boat;
+  timerStart(80, 'Malhotra\'s men caught you before the river.'); waypoint(boat.pos.x, boat.pos.z, 'boat'); objective('Run to Keshi Ghat and jump in Murli\'s boat!');
+  await waitFor(() => { failIf(STORY.caught, 'Malhotra\'s men caught you.'); return player.mode === 'vehicle' && player.veh === boat; });
+  for (const G of STORY.guards) G.chase = false;
+  const far = [KESHI.x + 120, KESHI.yz - 70]; waypoint(far[0], far[1], 'far bank'); objective('Row across the Yamuna to the far bank');
+  await waitFor(() => pDist(far[0], far[1]) < 40);
+  timerStop(); waypoint(null); STORY.guards = null; STORY.blockers = null; for (const k of ['guard0', 'guard1']) hideNpc(k);
+  await sayLines([['Murli', 'We did it! Radhe Radhe!'], ['Kabir', 'Two Navratna. And under the emerald, a scrap of Dadaji\'s handwriting: "The winds of the pink city breathe through nine hundred and fifty-three windows."'], ['Murli', 'Nine hundred and fifty-three windows… that is the Hawa Mahal. Jaipur!']]);
+  banner('CHAPTER 2 COMPLETE', 'Navratna 2 of 9: Panna, the emerald', 4800, 'pass');
+}
+function showDiyas(){
+  const geo = new THREE.SphereGeometry(0.18, 8, 6), mat = new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false });
+  const im = new THREE.InstancedMesh(geo, mat, 160); const rr = rng(33); const base = [];
+  for (let i = 0; i < 160; i++){ base.push([KESHI.x + (rr() - 0.5)*260, KESHI.zw - 4 - rr()*60, rr()*6]); }
+  STORY.diyas = { im, base, t: 0 }; scene.add(im);
+}
+function updateDiyas(dt){ const D = STORY.diyas; if (!D) return; D.t += dt; D.base.forEach(([x, z, ph], i) => { _m4.makeTranslation(x + Math.sin(D.t*0.2 + ph)*2 + D.t*0.8, 0.12 + Math.sin(D.t*1.5 + ph)*0.04, z - D.t*0.15); D.im.setMatrixAt(i, _m4); }); D.im.instanceMatrix.needsUpdate = true; if (D.t > 240){ scene.remove(D.im); STORY.diyas = null; } }
+
 /* ================= boot ================= */
 const HEROES = [
   { key: 'kid', name: 'Explorer Kid' },
@@ -5288,10 +5573,11 @@ async function boot(data){
   await buildCityMask(CG, p => setStatus('Laying out Sagar Nagar…', 0.08 + p*0.1));
   await buildCityMask(CG2, p => setStatus('Laying out Konkan Bandar…', 0.18 + p*0.04));
   await buildCityMask(CG3, p => setStatus('Laying out Agra…', 0.2 + p*0.02));
+  await buildCityMask(CG4, p => setStatus('Laying out Vrindavan…', 0.215));
   initLinks();
-  buildCity(CG); buildCity(CG2); buildCity(CG3); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
+  buildCity(CG); buildCity(CG2); buildCity(CG3); buildCity(CG4); buildCorridor(); for (const A of AIRS) buildAirfield(A); buildTrain();
   await loadCityModels(p => setStatus('Placing the Blender buildings…', 0.22 + p*0.02));
-  planStreetProps(CG); planStreetProps(CG2); planStreetProps(CG3); await loadProps(p => setStatus('Dressing the streets…', 0.24));
+  planStreetProps(CG); planStreetProps(CG2); planStreetProps(CG3); planStreetProps(CG4); await loadProps(p => setStatus('Dressing the streets…', 0.24));
   setStatus('Dressing the people…', 0.243); await loadCharacters();
   setStatus('Parking the vehicles…', 0.245); await loadVehicleModels();
   setStatus('Switching on the signals…', 0.25); planSignals(); await loadTrafficModels(); initConvoy();
@@ -5339,6 +5625,6 @@ $('#play').addEventListener('click', () => {
   if (!isTouch) canvas.requestPointerLock?.()?.catch?.(() => {});
   setTimeout(storyBegin, 1200);
 });
-if (/[?&]debug/.test(location.search)) window.__g = { AG, TAJ, AFORT, ACANTT, GUEST, travelTo, setMapRegion, agraH, STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
+if (/[?&]debug/.test(location.search)) window.__g = { VRIN, PREM, KESHI, BIHARI, NIDHI, ISKCON, AG, TAJ, AFORT, ACANTT, GUEST, travelTo, setMapRegion, agraH, STORY, MISSIONS, startMission, storyKey, HOME, BED, TRUNK, YARD, sleepNow, DCULL, PROF, toggleProf, PERF, RAINCFG, toggleRain, WX, setWeatherKind, CITYM, chunks2: () => chunks, LIFE, MUSIC, toggleRadio, openChat, closeChat, nearestAgent, scheduleOf, LINKS, busAt, RL, CL, STNS, railZ, clH, sToX, xToS, updateRail, boardTransit, setMorph, CHAR, makeHuman, animHuman, MAR, PORT, WHARF, updateSea, boardFerry, nearWharf, WAVE, seaK, FLY, AIRS, termOf, updateFlights, boardFlight, nearTerminal, sigState, signalLimit, checkLaw, SIG, CONVOY, LAW, traffic, CITYM, PROPS, renderer, player, camera, cam, GAME, scene, W, vehicles, H, groundAt, teleport, enterVehicle, keys, TRAIN, animals, flocks, marine, chunks };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 </script>
